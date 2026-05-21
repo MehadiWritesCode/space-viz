@@ -1,0 +1,1820 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+    />
+    <title>Supernova — Core Collapse & Stellar Death</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        font-family: "Courier New", monospace;
+      }
+      #wrap {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+      }
+      canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: block;
+      }
+
+      #flash {
+        position: fixed;
+        inset: 0;
+        background: #fff;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 100;
+        transition: opacity 0.05s ease;
+      }
+
+      /* ── TOP BAR ── */
+      #topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 12px 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        background: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0.92),
+          transparent
+        );
+        pointer-events: none;
+        z-index: 10;
+      }
+      #main-title {
+        font-size: 10px;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: #ffccaa;
+        margin-bottom: 3px;
+      }
+      #sub-title {
+        font-size: 6.5px;
+        letter-spacing: 2px;
+        color: #554;
+        text-transform: uppercase;
+      }
+      #legend {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 8px;
+      }
+      .lbl {
+        font-size: 7px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: #666;
+      }
+      .ldot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      #metrics {
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      #metrics p {
+        font-size: 7px;
+        color: #554;
+        letter-spacing: 1px;
+      }
+      #metrics span {
+        color: #f8a060;
+      }
+
+      /* ── PHASE BOX ── */
+      #phase-box {
+        position: absolute;
+        top: 50%;
+        left: 10px;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        pointer-events: none;
+        z-index: 10;
+      }
+      .ph-item {
+        font-size: 6px;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        color: #332;
+        padding: 3px 8px;
+        border: 1px solid #1a1000;
+        border-radius: 2px;
+        background: rgba(255, 120, 0, 0.03);
+        transition:
+          color 0.4s,
+          border-color 0.4s,
+          background 0.4s;
+        white-space: nowrap;
+      }
+      .ph-item.active {
+        color: #f8a060;
+        border-color: #5a2a00;
+        background: rgba(255, 120, 0, 0.1);
+      }
+
+      /* ── HINT ── */
+      #hint {
+        position: absolute;
+        top: 50%;
+        right: 10px;
+        transform: translateY(-50%);
+        text-align: right;
+        pointer-events: none;
+        z-index: 10;
+      }
+      #hint p {
+        font-size: 6.5px;
+        color: #2a2010;
+        letter-spacing: 1px;
+        margin-bottom: 3px;
+      }
+
+      /* ── BOTTOM PANEL ── */
+      #btm {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.97), transparent);
+        pointer-events: all;
+        z-index: 10;
+      }
+      #panel {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        border-top: 1px solid #111;
+      }
+      .pc {
+        padding: 8px 10px;
+        border-right: 1px solid #0d0d0d;
+      }
+      .pc:last-child {
+        border-right: none;
+      }
+      .pt {
+        font-size: 6px;
+        color: #554;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 3px;
+      }
+      .pv {
+        font-size: 8.5px;
+        color: #f8a060;
+        margin-bottom: 2px;
+      }
+      .pd {
+        font-size: 6px;
+        color: #333;
+        line-height: 1.7;
+      }
+
+      #zrow {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        align-items: center;
+        padding: 6px 0 8px;
+      }
+      .zbtn {
+        background: rgba(255, 120, 0, 0.05);
+        border: 1px solid #2a1a0a;
+        color: #554;
+        padding: 4px 12px;
+        cursor: pointer;
+        font-family: "Courier New", monospace;
+        font-size: 7px;
+        letter-spacing: 1px;
+        border-radius: 2px;
+        pointer-events: all;
+        touch-action: manipulation;
+      }
+      .zbtn:hover,
+      .zbtn:active {
+        background: rgba(255, 120, 0, 0.12);
+        border-color: #5a3010;
+        color: #f8a060;
+      }
+      #zv {
+        color: #443;
+        font-size: 7px;
+        min-width: 36px;
+        text-align: center;
+      }
+
+      /* ── TOOLTIP (desktop hover + mobile touch) ── */
+      #tooltip {
+        position: fixed;
+        pointer-events: none;
+        z-index: 9999;
+        opacity: 0;
+        transition: opacity 0.18s ease;
+        max-width: 200px;
+      }
+      #tooltip.visible {
+        opacity: 1;
+      }
+      #tooltip-inner {
+        background: rgba(8, 4, 0, 0.95);
+        border: 1px solid #3a1a00;
+        border-radius: 3px;
+        padding: 8px 10px;
+        backdrop-filter: blur(4px);
+      }
+      #tooltip-title {
+        font-size: 8px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #f8a060;
+        margin-bottom: 5px;
+      }
+      #tooltip-body {
+        font-size: 7px;
+        color: #665;
+        line-height: 1.8;
+        letter-spacing: 0.5px;
+      }
+      #tooltip-body span {
+        color: #f8a060;
+      }
+      #tooltip-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        margin-bottom: 6px;
+        box-shadow: 0 0 6px 2px currentColor;
+      }
+
+      /* ── REPLAY BTN ── */
+      #replay-btn {
+        position: absolute;
+        bottom: 90px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(255, 120, 0, 0.07);
+        border: 1px solid #3a1a00;
+        color: #554;
+        padding: 6px 22px;
+        cursor: pointer;
+        font-family: "Courier New", monospace;
+        font-size: 7px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        border-radius: 2px;
+        pointer-events: all;
+        z-index: 10;
+        transition: all 0.3s;
+        touch-action: manipulation;
+        white-space: nowrap;
+      }
+      #replay-btn:hover,
+      #replay-btn:active {
+        background: rgba(255, 120, 0, 0.15);
+        color: #f8a060;
+        border-color: #6a2a00;
+      }
+
+      /* ── MOBILE OVERRIDES ── */
+      @media (max-width: 600px) {
+        #topbar {
+          padding: 8px 10px;
+        }
+        #main-title {
+          font-size: 8px;
+          letter-spacing: 2px;
+        }
+        #sub-title {
+          display: none;
+        }
+        #legend {
+          gap: 3px;
+          margin-top: 5px;
+        }
+        .lbl {
+          font-size: 6px;
+          gap: 4px;
+        }
+        #metrics {
+          display: none;
+        }
+
+        #phase-box {
+          left: 5px;
+          gap: 3px;
+        }
+        .ph-item {
+          font-size: 5.5px;
+          padding: 2px 6px;
+          letter-spacing: 0.8px;
+        }
+
+        #hint {
+          display: none;
+        }
+
+        #panel {
+          grid-template-columns: repeat(3, 1fr);
+          grid-template-rows: repeat(2, auto);
+        }
+        .pc:nth-child(4) {
+          border-right: 1px solid #0d0d0d;
+        }
+        .pc:nth-child(3) {
+          border-right: none;
+        }
+        .pc:nth-child(5) {
+          grid-column: span 1;
+        }
+        .pt {
+          font-size: 5.5px;
+          letter-spacing: 1px;
+        }
+        .pv {
+          font-size: 7.5px;
+        }
+        .pd {
+          font-size: 5.5px;
+          line-height: 1.6;
+        }
+
+        #zrow {
+          padding: 5px 0 6px;
+          gap: 6px;
+        }
+        .zbtn {
+          padding: 5px 14px;
+          font-size: 6.5px;
+        }
+
+        #replay-btn {
+          bottom: 80px;
+          font-size: 6.5px;
+          padding: 5px 18px;
+        }
+      }
+
+      @media (max-width: 400px) {
+        #panel {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .pc:nth-child(2) {
+          border-right: none;
+        }
+        .pc:nth-child(4) {
+          border-right: none;
+        }
+        .pc:nth-child(5) {
+          grid-column: span 2;
+          border-right: none;
+        }
+      }
+
+      /* ── TOUCH TOOLTIP OVERLAY ── */
+      #touch-tooltip {
+        position: fixed;
+        z-index: 9998;
+        bottom: 130px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(8, 4, 0, 0.96);
+        border: 1px solid #3a1a00;
+        border-radius: 4px;
+        padding: 10px 14px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+        max-width: 260px;
+        width: 90vw;
+      }
+      #touch-tooltip.visible {
+        opacity: 1;
+        pointer-events: all;
+      }
+      #tt-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        margin-bottom: 6px;
+        box-shadow: 0 0 6px 2px currentColor;
+      }
+      #tt-title {
+        font-size: 8.5px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #f8a060;
+        margin-bottom: 5px;
+      }
+      #tt-body {
+        font-size: 7px;
+        color: #665;
+        line-height: 1.9;
+      }
+      #tt-body span {
+        color: #f8a060;
+      }
+      #tt-close {
+        position: absolute;
+        top: 6px;
+        right: 8px;
+        font-size: 10px;
+        color: #554;
+        cursor: pointer;
+        pointer-events: all;
+        padding: 2px 4px;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="wrap">
+      <div id="flash"></div>
+
+      <div id="topbar">
+        <div id="title-block">
+          <div id="main-title">Type II Supernova — Core Collapse</div>
+          <div id="sub-title">
+            massive star death · shock propagation · remnant formation
+          </div>
+          <div id="legend">
+            <div class="lbl">
+              <div class="ldot" style="background: #fff8e0"></div>
+              <span style="color: #fff8e0">progenitor stellar core</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #ff6622"></div>
+              <span style="color: #ff6622"
+                >shockwave front — Mach &gt; 1000</span
+              >
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #ffcc44"></div>
+              <span style="color: #ffcc44">silicon / oxygen shell burning</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #66aaff"></div>
+              <span style="color: #66aaff">helium / hydrogen envelope</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #aaffee"></div>
+              <span style="color: #aaffee"
+                >ejecta — heavy element nucleosynthesis</span
+              >
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #cc88ff"></div>
+              <span style="color: #cc88ff"
+                >neutron star / proto-compact remnant</span
+              >
+            </div>
+          </div>
+        </div>
+        <div id="metrics">
+          <p>progenitor mass <span id="met-mass">~20 M☉</span></p>
+          <p>core collapse time <span>~0.25 s</span></p>
+          <p>shock velocity <span>~15,000 km/s</span></p>
+          <p>peak luminosity <span>~10⁴³ erg/s</span></p>
+          <p>neutrino energy <span>~3×10⁵³ erg</span></p>
+          <p>remnant <span id="met-remnant">neutron star</span></p>
+        </div>
+      </div>
+
+      <div id="phase-box">
+        <div class="ph-item active" id="ph0">0 · Pre-collapse</div>
+        <div class="ph-item" id="ph1">1 · Core Collapse</div>
+        <div class="ph-item" id="ph2">2 · Neutrino Burst</div>
+        <div class="ph-item" id="ph3">3 · Shockwave</div>
+        <div class="ph-item" id="ph4">4 · Envelope Ejection</div>
+        <div class="ph-item" id="ph5">5 · Remnant Formation</div>
+      </div>
+
+      <div id="hint">
+        <p>drag → orbit</p>
+        <p>scroll → zoom</p>
+        <p>tap layer → info</p>
+      </div>
+
+      <div id="btm">
+        <div id="panel">
+          <div class="pc">
+            <div class="pt">Iron Core Collapse</div>
+            <div class="pv">ρ ~ 10¹⁴ g/cm³</div>
+            <div class="pd">
+              Photodisintegration of iron halts fusion. Electron capture removes
+              pressure support. Core collapses in ~0.25 s.
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt">Neutrino Emission</div>
+            <div class="pv">E_ν ~ 10⁵³ erg</div>
+            <div class="pd">
+              99% of energy radiated as neutrinos. Neutrino-driven wind deposits
+              ~10⁵¹ erg into envelope driving shock.
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt">Shock Propagation</div>
+            <div class="pv">v_shock ~ 5×10³ km/s</div>
+            <div class="pd">
+              Bounce shock stalls, revived by neutrinos. SASI instability.
+              Breaks through stellar surface after hours.
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt">Nucleosynthesis</div>
+            <div class="pv">r-process / s-process</div>
+            <div class="pd">
+              Rapid neutron capture (r-process) in ejecta creates heavy elements
+              — gold, platinum, uranium, strontium.
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt">Compact Remnant</div>
+            <div class="pv">M_rem ~ 1.4 M☉</div>
+            <div class="pd">
+              Core forms neutron star (≤ 3 M☉) or black hole. Spin-up to
+              millisecond pulsar via angular momentum conservation.
+            </div>
+          </div>
+        </div>
+        <div id="zrow">
+          <button class="zbtn" onclick="zIn()">+ ZOOM</button>
+          <span id="zv">1.0×</span>
+          <button class="zbtn" onclick="zOut()">ZOOM −</button>
+        </div>
+      </div>
+
+      <button id="replay-btn" onclick="replaySequence()">↺ REPLAY</button>
+    </div>
+
+    <!-- Desktop tooltip -->
+    <div id="tooltip">
+      <div id="tooltip-inner">
+        <div id="tooltip-dot"></div>
+        <div id="tooltip-title">—</div>
+        <div id="tooltip-body">—</div>
+      </div>
+    </div>
+
+    <!-- Mobile touch tooltip -->
+    <div id="touch-tooltip">
+      <span id="tt-close" onclick="closeTouchTooltip()">✕</span>
+      <div id="tt-dot"></div>
+      <div id="tt-title">—</div>
+      <div id="tt-body">—</div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+      const wrap = document.getElementById("wrap");
+      let W = wrap.clientWidth,
+        H = wrap.clientHeight;
+      const isMobile = () => W <= 600;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(W, H);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x000000, 1);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, W / H, 0.001, 5000);
+
+      let composer, bloom;
+      window.addEventListener("resize", () => {
+        W = wrap.clientWidth;
+        H = wrap.clientHeight;
+        renderer.setSize(W, H);
+        if (composer) composer.setSize(W, H);
+        camera.aspect = W / H;
+        camera.updateProjectionMatrix();
+      });
+
+      // ── PRNG ──────────────────────────────────────────────────────────────
+      function mulberry32(seed) {
+        return function () {
+          seed |= 0;
+          seed = (seed + 0x6d2b79f5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rng = mulberry32(0xcafebabe);
+
+      // ── CAMERA ORBIT ──────────────────────────────────────────────────────
+      let orbitQ = new THREE.Quaternion();
+      orbitQ.setFromEuler(new THREE.Euler(-0.3, 0.15, 0));
+      let camDist = 12,
+        tgtDist = 12;
+      let isDrag = false,
+        lX = 0,
+        lY = 0,
+        autoRot = true;
+      const upAxis = new THREE.Vector3(0, 1, 0);
+
+      function applyDrag(dx, dy) {
+        orbitQ.premultiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            -dx * 0.004,
+          ),
+        );
+        orbitQ.multiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(1, 0, 0),
+            -dy * 0.004,
+          ),
+        );
+      }
+      function getCamPos() {
+        return new THREE.Vector3(0, 0, camDist).applyQuaternion(orbitQ);
+      }
+
+      wrap.addEventListener("mousedown", (e) => {
+        isDrag = true;
+        autoRot = false;
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      window.addEventListener("mouseup", () => (isDrag = false));
+      window.addEventListener("mousemove", (e) => {
+        if (!isDrag) return;
+        applyDrag(e.clientX - lX, e.clientY - lY);
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      wrap.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          tgtDist *= e.deltaY > 0 ? 1.08 : 0.93;
+          tgtDist = Math.max(2, Math.min(80, tgtDist));
+          document.getElementById("zv").textContent =
+            (12 / tgtDist).toFixed(1) + "×";
+        },
+        { passive: false },
+      );
+
+      // Touch handling
+      let lTD = 0,
+        lTX = 0,
+        lTY = 0,
+        touchStartTime = 0,
+        touchMoved = false;
+      wrap.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 1) {
+            isDrag = false;
+            autoRot = false;
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+            touchStartTime = Date.now();
+            touchMoved = false;
+          }
+          if (e.touches.length === 2)
+            lTD = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+        },
+        { passive: true },
+      );
+      wrap.addEventListener(
+        "touchend",
+        (e) => {
+          isDrag = false;
+          // Tap detection for touch tooltip
+          if (
+            !touchMoved &&
+            Date.now() - touchStartTime < 250 &&
+            e.changedTouches.length === 1
+          ) {
+            handleTouchTap(
+              e.changedTouches[0].clientX,
+              e.changedTouches[0].clientY,
+            );
+          }
+        },
+        { passive: true },
+      );
+      wrap.addEventListener(
+        "touchmove",
+        (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1) {
+            const dx = e.touches[0].clientX - lTX,
+              dy = e.touches[0].clientY - lTY;
+            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+              isDrag = true;
+              touchMoved = true;
+            }
+            if (isDrag) {
+              applyDrag(dx, dy);
+              lTX = e.touches[0].clientX;
+              lTY = e.touches[0].clientY;
+            }
+          }
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+            tgtDist = Math.max(2, Math.min(80, (tgtDist * lTD) / d));
+            lTD = d;
+            document.getElementById("zv").textContent =
+              (12 / tgtDist).toFixed(1) + "×";
+          }
+        },
+        { passive: false },
+      );
+
+      window.zIn = () => {
+        tgtDist = Math.max(2, tgtDist * 0.6);
+        document.getElementById("zv").textContent =
+          (12 / tgtDist).toFixed(1) + "×";
+      };
+      window.zOut = () => {
+        tgtDist = Math.min(80, tgtDist * 1.6);
+        document.getElementById("zv").textContent =
+          (12 / tgtDist).toFixed(1) + "×";
+      };
+
+      // ── BACKGROUND STARS ─────────────────────────────────────────────────
+      {
+        const N = 14000;
+        const p = new Float32Array(N * 3),
+          c = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) {
+          const r = 200 + rng() * 600,
+            t = rng() * Math.PI * 2,
+            ph = Math.acos(2 * rng() - 1);
+          p[i * 3] = r * Math.sin(ph) * Math.cos(t);
+          p[i * 3 + 1] = r * Math.sin(ph) * Math.sin(t);
+          p[i * 3 + 2] = r * Math.cos(ph);
+          const sc = rng(),
+            br = 0.12 + rng() * 0.25;
+          if (sc < 0.6) {
+            c[i * 3] = 0.5 * br;
+            c[i * 3 + 1] = 0.65 * br;
+            c[i * 3 + 2] = br;
+          } else if (sc < 0.85) {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.88 * br;
+            c[i * 3 + 2] = 0.5 * br;
+          } else {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.35 * br;
+            c[i * 3 + 2] = 0.1 * br;
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+        scene.add(
+          new THREE.Points(
+            g,
+            new THREE.PointsMaterial({
+              size: 0.08,
+              vertexColors: true,
+              sizeAttenuation: true,
+            }),
+          ),
+        );
+      }
+
+      // ══════════════════════════════════════════════════════
+      // STELLAR ONION LAYERS
+      // ══════════════════════════════════════════════════════
+      const layerData = [
+        {
+          name: "iron core",
+          r: 0.18,
+          color: new THREE.Color(0.9, 0.85, 0.7),
+          opacity: 0.95,
+        },
+        {
+          name: "silicon shell",
+          r: 0.38,
+          color: new THREE.Color(1.0, 0.55, 0.15),
+          opacity: 0.5,
+        },
+        {
+          name: "oxygen shell",
+          r: 0.6,
+          color: new THREE.Color(1.0, 0.72, 0.2),
+          opacity: 0.3,
+        },
+        {
+          name: "neon shell",
+          r: 0.8,
+          color: new THREE.Color(0.6, 0.9, 1.0),
+          opacity: 0.18,
+        },
+        {
+          name: "carbon shell",
+          r: 1.05,
+          color: new THREE.Color(0.4, 0.65, 1.0),
+          opacity: 0.12,
+        },
+        {
+          name: "helium envelope",
+          r: 1.5,
+          color: new THREE.Color(0.3, 0.5, 1.0),
+          opacity: 0.07,
+        },
+        {
+          name: "hydrogen envelope",
+          r: 2.2,
+          color: new THREE.Color(0.55, 0.75, 1.0),
+          opacity: 0.04,
+        },
+      ];
+
+      const layerMeshes = [];
+      const layerVert = `varying vec3 vN; void main(){ vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+      const layerFrag = `uniform vec3 uColor; uniform float uAlpha, uRimPow, uTime, uPulse;
+      varying vec3 vN;
+      void main(){
+        float cosA=abs(dot(vN,vec3(0,0,1)));
+        float rim=pow(1.0-cosA, uRimPow);
+        float core=exp(-cosA*cosA*4.0)*0.3;
+        float pulse=1.0+uPulse*0.08*sin(uTime*3.0+cosA*8.0);
+        gl_FragColor=vec4(uColor,(rim+core)*uAlpha*pulse);
+      }`;
+
+      for (let i = 0; i < layerData.length; i++) {
+        const ld = layerData[i];
+        const mat = new THREE.ShaderMaterial({
+          uniforms: {
+            uColor: { value: ld.color },
+            uAlpha: { value: ld.opacity },
+            uRimPow: { value: 2.5 + i * 0.5 },
+            uTime: { value: 0 },
+            uPulse: { value: 1 },
+          },
+          vertexShader: layerVert,
+          fragmentShader: layerFrag,
+          transparent: true,
+          side: THREE.BackSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(ld.r, 48, 48),
+          mat,
+        );
+        scene.add(mesh);
+        layerMeshes.push({ mesh, mat, ld });
+      }
+
+      // ── NEUTRINO BURST ────────────────────────────────────────────────────
+      const neutVert = `
+        attribute float aSpeed, aPhase;
+        uniform float uTime, uProgress;
+        varying float vA;
+        void main(){
+          vec3 dir = normalize(position);
+          float r = length(position);
+          float dist = r + aSpeed * uProgress * 18.0;
+          float fade = exp(-pow(uProgress-0.5,2.0)*8.0);
+          float rimFade = exp(-dist*dist*0.003);
+          vA = fade * rimFade * 0.6;
+          gl_Position = projectionMatrix*modelViewMatrix*vec4(dir*dist,1.0);
+          gl_PointSize = 1.2;
+        }`;
+      const neutFrag = `varying float vA; void main(){ if(vA<0.005)discard; gl_FragColor=vec4(0.7,0.9,1.0,vA*0.4); }`;
+
+      const NV = 12000;
+      const neutPos = [],
+        neutSpeed = [],
+        neutPhase = [];
+      for (let i = 0; i < NV; i++) {
+        const t = rng() * Math.PI * 2,
+          ph = Math.acos(2 * rng() - 1);
+        const r = 0.05 + rng() * 0.1;
+        neutPos.push(
+          r * Math.sin(ph) * Math.cos(t),
+          r * Math.sin(ph) * Math.sin(t),
+          r * Math.cos(ph),
+        );
+        neutSpeed.push(0.6 + rng() * 0.4);
+        neutPhase.push(rng() * Math.PI * 2);
+      }
+      const neutGeo = new THREE.BufferGeometry();
+      neutGeo.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(neutPos, 3),
+      );
+      neutGeo.setAttribute(
+        "aSpeed",
+        new THREE.Float32BufferAttribute(neutSpeed, 1),
+      );
+      neutGeo.setAttribute(
+        "aPhase",
+        new THREE.Float32BufferAttribute(neutPhase, 1),
+      );
+      const neutMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uProgress: { value: 0 } },
+        vertexShader: neutVert,
+        fragmentShader: neutFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const neutPoints = new THREE.Points(neutGeo, neutMat);
+      neutPoints.visible = false;
+      scene.add(neutPoints);
+
+      // ── SHOCKWAVE ─────────────────────────────────────────────────────────
+      const shockVert = `
+        attribute float aTheta, aPhi, aJitter, aPhase, aClump;
+        uniform float uRadius, uTime;
+        varying float vA, vHeat;
+        void main(){
+          float sasi1 = sin(aPhi*1.0 + uTime*2.5) * cos(aTheta*1.0 + uTime*1.8) * 0.12;
+          float sasi2 = sin(aPhi*2.0 + uTime*3.1) * cos(aTheta*2.0 + uTime*2.2) * 0.07;
+          float rt = sin(aTheta*7.0 + aPhase) * cos(aPhi*5.0 + aPhase*1.3) * 0.05 * uRadius;
+          float r = uRadius * (1.0 + aJitter*0.04 + sasi1 + sasi2) + rt;
+          r = max(0.01, r);
+          vec3 pos = vec3(r*sin(aPhi)*cos(aTheta), r*sin(aPhi)*sin(aTheta), r*cos(aPhi));
+          float distFromFront = abs(r - uRadius);
+          float thickness = exp(-distFromFront*distFromFront*55.0);
+          vHeat = aClump;
+          vA = thickness * (0.6 + aClump * 0.4);
+          gl_Position = projectionMatrix*modelViewMatrix*vec4(pos,1.0);
+          gl_PointSize = 1.8 + aClump;
+        }`;
+      const shockFrag = `
+        varying float vA, vHeat;
+        void main(){
+          if(vA<0.01)discard;
+          vec3 hotCol  = vec3(0.55, 0.75, 1.0);
+          vec3 coolCol = vec3(1.0, 0.55, 0.2);
+          vec3 col = mix(hotCol, coolCol, vHeat*0.5);
+          gl_FragColor = vec4(col, vA*0.75);
+        }`;
+
+      const interiorVert = `
+        attribute float aTheta2, aPhi2, aR3;
+        uniform float uRadius, uTime;
+        varying float vA2;
+        void main(){
+          float r = aR3 * uRadius * 0.95;
+          vec3 pos = vec3(r*sin(aPhi2)*cos(aTheta2), r*sin(aPhi2)*sin(aTheta2), r*cos(aPhi2));
+          float glow = exp(-aR3 * aR3 * 0.8) * 0.35;
+          vA2 = glow * smoothstep(0.0, 0.3, uRadius);
+          gl_Position = projectionMatrix*modelViewMatrix*vec4(pos,1.0);
+          gl_PointSize = 1.2;
+        }`;
+      const interiorFrag = `
+        varying float vA2;
+        void main(){
+          if(vA2<0.003)discard;
+          gl_FragColor=vec4(1.0, 0.45, 0.1, vA2*0.4);
+        }`;
+
+      const SHOCKN = 90000;
+      const shTheta = [],
+        shPhi = [],
+        shJitter = [],
+        shPhaseA = [],
+        shClump = [];
+      for (let i = 0; i < SHOCKN; i++) {
+        shTheta.push(rng() * Math.PI * 2);
+        shPhi.push(Math.acos(2 * rng() - 1));
+        shJitter.push((rng() - 0.5) * 2);
+        shPhaseA.push(rng() * Math.PI * 2);
+        shClump.push(Math.pow(rng(), 2.0));
+      }
+      const shockGeo = new THREE.BufferGeometry();
+      shockGeo.setAttribute(
+        "aTheta",
+        new THREE.Float32BufferAttribute(shTheta, 1),
+      );
+      shockGeo.setAttribute("aPhi", new THREE.Float32BufferAttribute(shPhi, 1));
+      shockGeo.setAttribute(
+        "aJitter",
+        new THREE.Float32BufferAttribute(shJitter, 1),
+      );
+      shockGeo.setAttribute(
+        "aPhase",
+        new THREE.Float32BufferAttribute(shPhaseA, 1),
+      );
+      shockGeo.setAttribute(
+        "aClump",
+        new THREE.Float32BufferAttribute(shClump, 1),
+      );
+      shockGeo.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(new Float32Array(SHOCKN * 3), 3),
+      );
+      const shockMat = new THREE.ShaderMaterial({
+        uniforms: { uRadius: { value: 0.01 }, uTime: { value: 0 } },
+        vertexShader: shockVert,
+        fragmentShader: shockFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const shockPoints = new THREE.Points(shockGeo, shockMat);
+      shockPoints.visible = false;
+      scene.add(shockPoints);
+
+      const INTN = 30000;
+      const intT = [],
+        intP = [],
+        intR = [];
+      for (let i = 0; i < INTN; i++) {
+        intT.push(rng() * Math.PI * 2);
+        intP.push(Math.acos(2 * rng() - 1));
+        intR.push(Math.pow(rng(), 0.5));
+      }
+      const intGeo = new THREE.BufferGeometry();
+      intGeo.setAttribute("aTheta2", new THREE.Float32BufferAttribute(intT, 1));
+      intGeo.setAttribute("aPhi2", new THREE.Float32BufferAttribute(intP, 1));
+      intGeo.setAttribute("aR3", new THREE.Float32BufferAttribute(intR, 1));
+      intGeo.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(new Float32Array(INTN * 3), 3),
+      );
+      const intMat = new THREE.ShaderMaterial({
+        uniforms: { uRadius: { value: 0.01 }, uTime: { value: 0 } },
+        vertexShader: interiorVert,
+        fragmentShader: interiorFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const interiorPoints = new THREE.Points(intGeo, intMat);
+      interiorPoints.visible = false;
+      scene.add(interiorPoints);
+
+      // ── EJECTA ────────────────────────────────────────────────────────────
+      const ejectaVert = `
+        attribute float aVx, aVy, aVz, aPhase, aElem;
+        uniform float uTime, uProgress;
+        varying float vA, vElem;
+        void main(){
+          float t = uProgress;
+          float decel = 1.0 - t*0.15;
+          vec3 pos = position + vec3(aVx,aVy,aVz)*t*decel*5.0;
+          float clump = sin(aPhase+t*2.0)*0.10*t;
+          pos *= (1.0+clump);
+          float fadein = smoothstep(0.,0.08,t);
+          float fadeout = smoothstep(1.0,0.7,t);
+          vA = fadein*fadeout*(0.5+0.5*sin(aPhase+t*6.0))*0.8;
+          vElem = aElem;
+          gl_Position = projectionMatrix*modelViewMatrix*vec4(pos,1.0);
+          gl_PointSize = 1.5 + aElem*1.8;
+        }`;
+      const ejectaFrag = `
+        varying float vA, vElem;
+        void main(){
+          if(vA<0.005)discard;
+          vec3 colors[6];
+          colors[0]=vec3(0.6,0.8,1.0);
+          colors[1]=vec3(1.0,0.95,0.3);
+          colors[2]=vec3(0.1,0.9,0.7);
+          colors[3]=vec3(1.0,0.5,0.1);
+          colors[4]=vec3(1.0,0.2,0.1);
+          colors[5]=vec3(0.8,0.4,1.0);
+          int idx=int(vElem*5.0+0.5);
+          vec3 col=colors[clamp(idx,0,5)];
+          gl_FragColor=vec4(col,vA*0.65);
+        }`;
+
+      const NEJ = 60000;
+      const ejPos = [],
+        ejVx = [],
+        ejVy = [],
+        ejVz = [],
+        ejPhase = [],
+        ejElem = [];
+      for (let i = 0; i < NEJ; i++) {
+        const rs = 0.05 + rng() * 0.15,
+          t2 = rng() * Math.PI * 2,
+          ph2 = Math.acos(2 * rng() - 1);
+        ejPos.push(
+          rs * Math.sin(ph2) * Math.cos(t2),
+          rs * Math.sin(ph2) * Math.sin(t2),
+          rs * Math.cos(ph2),
+        );
+        const vr = 0.4 + rng() * 0.6,
+          vt = rng() * Math.PI * 2,
+          vph = Math.acos(2 * rng() - 1),
+          turb = 0.14;
+        ejVx.push(vr * Math.sin(vph) * Math.cos(vt) + (rng() - 0.5) * turb);
+        ejVy.push(vr * Math.sin(vph) * Math.sin(vt) + (rng() - 0.5) * turb);
+        ejVz.push(vr * Math.cos(vph) + (rng() - 0.5) * turb);
+        ejPhase.push(rng() * Math.PI * 2);
+        const er = rng();
+        if (er < 0.35) ejElem.push(0);
+        else if (er < 0.55) ejElem.push(1 / 5);
+        else if (er < 0.7) ejElem.push(2 / 5);
+        else if (er < 0.82) ejElem.push(3 / 5);
+        else if (er < 0.92) ejElem.push(4 / 5);
+        else ejElem.push(1.0);
+      }
+      const ejGeo = new THREE.BufferGeometry();
+      ejGeo.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(ejPos, 3),
+      );
+      ejGeo.setAttribute("aVx", new THREE.Float32BufferAttribute(ejVx, 1));
+      ejGeo.setAttribute("aVy", new THREE.Float32BufferAttribute(ejVy, 1));
+      ejGeo.setAttribute("aVz", new THREE.Float32BufferAttribute(ejVz, 1));
+      ejGeo.setAttribute(
+        "aPhase",
+        new THREE.Float32BufferAttribute(ejPhase, 1),
+      );
+      ejGeo.setAttribute("aElem", new THREE.Float32BufferAttribute(ejElem, 1));
+      const ejMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uProgress: { value: 0 } },
+        vertexShader: ejectaVert,
+        fragmentShader: ejectaFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const ejectaPoints = new THREE.Points(ejGeo, ejMat);
+      ejectaPoints.visible = false;
+      scene.add(ejectaPoints);
+
+      // ── NEUTRON STAR ──────────────────────────────────────────────────────
+      const remnantVert = `
+        attribute float aR, aTheta, aPhi, aPhase, aIsJet;
+        uniform float uTime, uSpin;
+        varying float vA, vIsJet;
+        void main(){
+          float spin = uSpin;
+          float theta = aTheta + spin*aR*0.5;
+          vec3 pos;
+          if(aIsJet>0.5){
+            float ht = aR * 2.8;
+            float spreadR = (1.0-aR)*0.12;
+            float jX = cos(aPhase)*spreadR + sin(aPhase*3.0+uTime*8.0)*0.025;
+            float jY = sin(aPhase)*spreadR + cos(aPhase*2.0+uTime*6.0)*0.025;
+            float sign = aIsJet > 1.5 ? -1.0 : 1.0;
+            pos = vec3(jX, sign*ht, jY);
+          } else {
+            pos = vec3(aR*sin(aPhi)*cos(theta), aR*sin(aPhi)*sin(theta), aR*cos(aPhi));
+          }
+          float nfw = exp(-aR*aR*14.0) + 0.3*exp(-aR*aR*4.0);
+          float pulse = 0.75 + 0.25*sin(uTime*spin + aPhase);
+          vA = nfw * pulse;
+          vIsJet = aIsJet;
+          gl_Position = projectionMatrix*modelViewMatrix*vec4(pos,1.0);
+          gl_PointSize = aIsJet>0.5 ? 1.5 : 2.0;
+        }`;
+      const remnantFrag = `
+        varying float vA, vIsJet;
+        void main(){
+          if(vA<0.006)discard;
+          vec3 col;
+          if(vIsJet>1.5) col = vec3(0.5,0.3,1.0);
+          else if(vIsJet>0.5) col = vec3(0.6,0.4,1.0);
+          else col = vec3(0.7,0.85,1.0);
+          gl_FragColor=vec4(col, vA*0.85);
+        }`;
+
+      const NNS = 20000;
+      const nsR = [],
+        nsTheta = [],
+        nsPhi = [],
+        nsPhase = [],
+        nsJet = [];
+      for (let i = 0; i < NNS; i++) {
+        if (i < NNS * 0.05) {
+          nsR.push(rng());
+          nsTheta.push(rng() * Math.PI * 2);
+          nsPhi.push(rng() * Math.PI);
+          nsPhase.push(rng() * Math.PI * 2);
+          nsJet.push(1.0);
+        } else if (i < NNS * 0.1) {
+          nsR.push(rng());
+          nsTheta.push(rng() * Math.PI * 2);
+          nsPhi.push(rng() * Math.PI);
+          nsPhase.push(rng() * Math.PI * 2);
+          nsJet.push(2.0);
+        } else {
+          nsR.push(Math.pow(rng(), 0.35) * 0.22);
+          nsTheta.push(rng() * Math.PI * 2);
+          nsPhi.push(Math.acos(2 * rng() - 1));
+          nsPhase.push(rng() * Math.PI * 2);
+          nsJet.push(0.0);
+        }
+      }
+      const nsGeo = new THREE.BufferGeometry();
+      nsGeo.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(new Float32Array(NNS * 3), 3),
+      );
+      nsGeo.setAttribute("aR", new THREE.Float32BufferAttribute(nsR, 1));
+      nsGeo.setAttribute(
+        "aTheta",
+        new THREE.Float32BufferAttribute(nsTheta, 1),
+      );
+      nsGeo.setAttribute("aPhi", new THREE.Float32BufferAttribute(nsPhi, 1));
+      nsGeo.setAttribute(
+        "aPhase",
+        new THREE.Float32BufferAttribute(nsPhase, 1),
+      );
+      nsGeo.setAttribute("aIsJet", new THREE.Float32BufferAttribute(nsJet, 1));
+      const nsMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uSpin: { value: 28.0 } },
+        vertexShader: remnantVert,
+        fragmentShader: remnantFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const nsPoints = new THREE.Points(nsGeo, nsMat);
+      nsPoints.visible = false;
+      scene.add(nsPoints);
+
+      // FIX: NS surface — smaller, more controlled bloom (radius 0.05 not 0.07)
+      const nsSurfMat = new THREE.ShaderMaterial({
+        uniforms: { uT: { value: 0 } },
+        vertexShader: `varying vec3 vN; void main(){ vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+        fragmentShader: `uniform float uT; varying vec3 vN;
+          void main(){
+            float cosA=dot(normalize(vN),vec3(0,0,1));
+            float body=smoothstep(0.0,1.0,cosA*0.5+0.5)*0.92;
+            float pulse=0.88+0.12*sin(uT*28.0);
+            // Circular falloff — clamp to disc shape
+            float disc=smoothstep(0.0,0.3,cosA);
+            gl_FragColor=vec4(0.65,0.84,1.0, body*disc*pulse*0.95);
+          }`,
+        transparent: true,
+        side: THREE.FrontSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const nsSurf = new THREE.Mesh(
+        new THREE.SphereGeometry(0.05, 32, 32),
+        nsSurfMat,
+      );
+      nsSurf.visible = false;
+      scene.add(nsSurf);
+
+      // Smaller, softer halo
+      const nsHaloMat = new THREE.ShaderMaterial({
+        uniforms: { uT: { value: 0 } },
+        vertexShader: `varying vec3 vN; void main(){ vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+        fragmentShader: `uniform float uT; varying vec3 vN;
+          void main(){
+            float rim=pow(1.0-abs(dot(vN,vec3(0,0,1))),3.5);
+            float pulse=0.55+0.45*sin(uT*28.0+1.5);
+            gl_FragColor=vec4(0.4,0.65,1.0,rim*0.28*pulse);
+          }`,
+        transparent: true,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const nsHalo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 32, 32),
+        nsHaloMat,
+      );
+      nsHalo.visible = false;
+      scene.add(nsHalo);
+
+      // ══════════════════════════════════════════════════════════════════════
+      // NEBULA — IMPROVED: distinct O (teal), Si (orange), Fe (red), H (blue)
+      // Increased brightness + saturation, larger pointSize for visibility
+      // ══════════════════════════════════════════════════════════════════════
+      const nebulaVert = `
+        attribute float aR2, aPhi2, aTheta2, aPhase2, aElem2, aKnot;
+        uniform float uTime, uExpand;
+        varying float vA, vElem2, vKnot;
+        void main(){
+          float r = aR2 * uExpand;
+          float fil1 = sin(aTheta2*11.0 + aPhase2 + uTime*0.15)*0.12;
+          float fil2 = cos(aPhi2*8.0 + aPhase2*1.7 + uTime*0.1)*0.08;
+          float knotPow = aKnot > 0.7 ? (aKnot-0.7)*3.0 : 0.0;
+          r *= (1.0 + fil1*uExpand*0.12 + fil2*uExpand*0.08 + knotPow*0.06);
+          vec3 pos = vec3(r*sin(aPhi2)*cos(aTheta2), r*sin(aPhi2)*sin(aTheta2), r*cos(aPhi2));
+          float norm = aR2 - 1.0;
+          float shell = exp(-norm*norm*8.0);
+          float fade = smoothstep(0.0, 0.06, uExpand)*smoothstep(1.6, 1.0, uExpand);
+          vA = shell * fade * (0.5 + aKnot*0.5);
+          vElem2 = aElem2;
+          vKnot = aKnot;
+          gl_Position = projectionMatrix*modelViewMatrix*vec4(pos,1.0);
+          // Larger points for visibility, knots biggest
+          gl_PointSize = 1.8 + aKnot*2.5;
+        }`;
+
+      // FIX: Much more distinct colors, higher alpha, clearer element zones
+      const nebulaFrag = `
+        varying float vA, vElem2, vKnot;
+        void main(){
+          if(vA<0.003)discard;
+          // Distinct emission colors — well separated hues
+          vec3 col;
+          if(vElem2 < 0.22){
+            // Hydrogen: rich blue
+            col = vec3(0.15, 0.35, 1.0);
+          } else if(vElem2 < 0.48){
+            // Oxygen: bright teal-green (most common SNR emission line)
+            col = vec3(0.0, 1.0, 0.55);
+          } else if(vElem2 < 0.74){
+            // Silicon/Sulfur: vivid orange
+            col = vec3(1.0, 0.42, 0.0);
+          } else {
+            // Iron: intense red (Fe-rich knots like Cas A)
+            col = vec3(1.0, 0.08, 0.05);
+          }
+          // Knots are brighter and more saturated
+          float brightness = 0.55 + vKnot*0.45;
+          gl_FragColor = vec4(col, vA * brightness * 0.82);
+        }`;
+
+      const NNEB = 80000;
+      const nebR = [],
+        nebPhi = [],
+        nebTheta = [],
+        nebPhase = [],
+        nebElem = [],
+        nebKnot = [];
+      for (let i = 0; i < NNEB; i++) {
+        nebR.push(0.75 + rng() * 0.5);
+        nebPhi.push(Math.acos(2 * rng() - 1));
+        nebTheta.push(rng() * Math.PI * 2);
+        nebPhase.push(rng() * Math.PI * 2);
+        // Stratified elemental distribution (more physical: O outer, Fe inner)
+        const radFrac = (nebR[nebR.length - 1] - 0.75) / 0.5; // 0=inner, 1=outer
+        const base = rng();
+        // Inner region: more Fe/Si; outer: more O/H
+        nebElem.push(base * 0.5 + radFrac * 0.5);
+        nebKnot.push(Math.pow(rng(), 2.5));
+      }
+      const nebGeo = new THREE.BufferGeometry();
+      nebGeo.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(new Float32Array(NNEB * 3), 3),
+      );
+      nebGeo.setAttribute("aR2", new THREE.Float32BufferAttribute(nebR, 1));
+      nebGeo.setAttribute("aPhi2", new THREE.Float32BufferAttribute(nebPhi, 1));
+      nebGeo.setAttribute(
+        "aTheta2",
+        new THREE.Float32BufferAttribute(nebTheta, 1),
+      );
+      nebGeo.setAttribute(
+        "aPhase2",
+        new THREE.Float32BufferAttribute(nebPhase, 1),
+      );
+      nebGeo.setAttribute(
+        "aElem2",
+        new THREE.Float32BufferAttribute(nebElem, 1),
+      );
+      nebGeo.setAttribute(
+        "aKnot",
+        new THREE.Float32BufferAttribute(nebKnot, 1),
+      );
+      const nebMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uExpand: { value: 0 } },
+        vertexShader: nebulaVert,
+        fragmentShader: nebulaFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const nebPoints = new THREE.Points(nebGeo, nebMat);
+      nebPoints.visible = false;
+      scene.add(nebPoints);
+
+      // ── POST PROCESSING — reduced bloom strength for NS phase ─────────────
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      // FIX: Lower default bloom; NS phase will use even lower strength
+      bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.75, 0.4, 0.82);
+      composer.addPass(bloom);
+
+      // ══════════════════════════════════════════════════════
+      // SEQUENCE  (auto-loops after phase 5)
+      // ══════════════════════════════════════════════════════
+      const PHASE_TIMES = [0, 4, 8, 13, 28, 45];
+      const TOTAL_TIME = 65; // slight extra hold at end before loop
+      let seqStart = performance.now() / 1000;
+      let currentPhase = -1;
+      const flash = document.getElementById("flash");
+
+      function setPhaseUI(p) {
+        if (p === currentPhase) return;
+        for (let i = 0; i < 6; i++)
+          document.getElementById("ph" + i).classList.toggle("active", i === p);
+        currentPhase = p;
+      }
+
+      function doFlash(intensity = 1.0) {
+        flash.style.transition = "opacity 0.04s ease";
+        flash.style.opacity = intensity;
+        setTimeout(() => {
+          flash.style.transition = "opacity 0.8s ease";
+          flash.style.opacity = 0;
+        }, 50);
+      }
+
+      function resetScene() {
+        currentPhase = -1;
+        flashedPhase = {};
+        layerMeshes.forEach((lm) => {
+          lm.mesh.scale.setScalar(1);
+          lm.mat.uniforms.uAlpha.value = lm.ld.opacity;
+          lm.mat.uniforms.uPulse.value = 1;
+          lm.mesh.visible = true;
+        });
+        neutPoints.visible = false;
+        neutMat.uniforms.uProgress.value = 0;
+        shockPoints.visible = false;
+        interiorPoints.visible = false;
+        shockMat.uniforms.uRadius.value = 0.01;
+        intMat.uniforms.uRadius.value = 0.01;
+        ejectaPoints.visible = false;
+        ejMat.uniforms.uProgress.value = 0;
+        nsPoints.visible = false;
+        nsSurf.visible = false;
+        nsHalo.visible = false;
+        nebPoints.visible = false;
+        nebMat.uniforms.uExpand.value = 0;
+        bloom.strength = 0.75;
+        tgtDist = 12;
+        document.getElementById("zv").textContent = "1.0×";
+      }
+
+      window.replaySequence = function () {
+        seqStart = performance.now() / 1000;
+        resetScene();
+      };
+
+      // ── TOOLTIP DATA ──────────────────────────────────────────────────────
+      const LAYER_INFO = [
+        {
+          color: "#e8d8b0",
+          title: "Iron Core",
+          body: "Photodisintegration halts: <span>γ + ⁵⁶Fe → 13α + 4n</span><br>Electron capture: <span>p + e⁻ → n + νₑ</span><br>Collapse time: <span>~0.25 s</span>",
+        },
+        {
+          color: "#ff8822",
+          title: "Silicon Shell",
+          body: "Shell burning: <span>²⁸Si + ²⁸Si → ⁵⁶Ni</span><br>T ~ <span>3×10⁹ K</span><br>Last fusion stage before Fe",
+        },
+        {
+          color: "#ffbb33",
+          title: "Oxygen Shell",
+          body: "O burning: <span>¹⁶O + ¹⁶O → ³²S + γ</span><br>T ~ <span>10⁹ K</span><br>Timescale: <span>~1 year</span>",
+        },
+        {
+          color: "#88ddff",
+          title: "Neon Shell",
+          body: "Neon burning: <span>²⁰Ne → ¹⁶O + α</span><br>T ~ <span>1.5×10⁹ K</span><br>Neutrino losses dominate",
+        },
+        {
+          color: "#5588ff",
+          title: "Carbon Shell",
+          body: "Carbon burning: <span>¹²C + ¹²C → ²⁴Mg</span><br>T ~ <span>8×10⁸ K</span><br>Timescale: <span>~600 yr</span>",
+        },
+        {
+          color: "#4466ff",
+          title: "Helium Envelope",
+          body: "H shell burning feeds He layer<br>T ~ <span>5×10⁷ K</span><br>Expanded to <span>~500 R☉</span>",
+        },
+        {
+          color: "#7799ff",
+          title: "Hydrogen Envelope",
+          body: "Outermost layer<br>Mass ~ <span>15 M☉</span><br>Will be ejected at <span>~10,000 km/s</span>",
+        },
+      ];
+
+      // Desktop tooltip
+      const tooltip = document.getElementById("tooltip");
+      const ttTitle = document.getElementById("tooltip-title");
+      const ttBody = document.getElementById("tooltip-body");
+      const ttDot = document.getElementById("tooltip-dot");
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      raycaster.params.Points.threshold = 0.2;
+
+      let tooltipHideTimer = null;
+      wrap.addEventListener("mousemove", (e) => {
+        if (isDrag) {
+          tooltip.classList.remove("visible");
+          return;
+        }
+        mouse.x = (e.clientX / W) * 2 - 1;
+        mouse.y = -(e.clientY / H) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        for (let i = layerMeshes.length - 1; i >= 0; i--) {
+          const hits = raycaster.intersectObject(layerMeshes[i].mesh);
+          if (hits.length > 0 && layerMeshes[i].mesh.visible) {
+            const info = LAYER_INFO[i];
+            ttDot.style.background = info.color;
+            ttDot.style.color = info.color;
+            ttTitle.textContent = info.title;
+            ttBody.innerHTML = info.body;
+            const tw = 210,
+              th = 120;
+            let tx = e.clientX + 14,
+              ty = e.clientY - 10;
+            if (tx + tw > W) tx = e.clientX - tw - 10;
+            if (ty + th > H) ty = e.clientY - th - 10;
+            tooltip.style.left = tx + "px";
+            tooltip.style.top = ty + "px";
+            tooltip.classList.add("visible");
+            clearTimeout(tooltipHideTimer);
+            return;
+          }
+        }
+        tooltipHideTimer = setTimeout(
+          () => tooltip.classList.remove("visible"),
+          80,
+        );
+      });
+      wrap.addEventListener("mouseleave", () =>
+        tooltip.classList.remove("visible"),
+      );
+
+      // Mobile touch tooltip
+      const touchTooltip = document.getElementById("touch-tooltip");
+      const ttTouchDot = document.getElementById("tt-dot");
+      const ttTouchTitle = document.getElementById("tt-title");
+      const ttTouchBody = document.getElementById("tt-body");
+      let touchTooltipTimer = null;
+
+      function handleTouchTap(cx, cy) {
+        mouse.x = (cx / W) * 2 - 1;
+        mouse.y = -(cy / H) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        for (let i = layerMeshes.length - 1; i >= 0; i--) {
+          const hits = raycaster.intersectObject(layerMeshes[i].mesh);
+          if (hits.length > 0 && layerMeshes[i].mesh.visible) {
+            const info = LAYER_INFO[i];
+            ttTouchDot.style.background = info.color;
+            ttTouchDot.style.color = info.color;
+            ttTouchTitle.textContent = info.title;
+            ttTouchBody.innerHTML = info.body;
+            touchTooltip.classList.add("visible");
+            clearTimeout(touchTooltipTimer);
+            touchTooltipTimer = setTimeout(
+              () => touchTooltip.classList.remove("visible"),
+              3500,
+            );
+            return;
+          }
+        }
+      }
+
+      window.closeTouchTooltip = () => {
+        clearTimeout(touchTooltipTimer);
+        touchTooltip.classList.remove("visible");
+      };
+
+      // ── ANIMATE ───────────────────────────────────────────────────────────
+      const clock = new THREE.Clock();
+      let flashedPhase = {};
+
+      function sStep(a, b, x) {
+        const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        let elapsed = performance.now() / 1000 - seqStart;
+
+        // AUTO-LOOP: wenn sequence fertig, neu starten
+        if (elapsed >= TOTAL_TIME) {
+          seqStart = performance.now() / 1000;
+          resetScene();
+          elapsed = 0;
+        }
+
+        // Camera
+        if (autoRot)
+          orbitQ.premultiply(
+            new THREE.Quaternion().setFromAxisAngle(upAxis, 0.0004),
+          );
+        camDist += (tgtDist - camDist) * 0.07;
+        const cp = getCamPos();
+        camera.position.copy(cp);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld();
+
+        // Time uniforms
+        nsMat.uniforms.uTime.value = t;
+        nsSurfMat.uniforms.uT.value = t;
+        nsHaloMat.uniforms.uT.value = t;
+        neutMat.uniforms.uTime.value = t;
+        shockMat.uniforms.uTime.value = t;
+        ejMat.uniforms.uTime.value = t;
+        nebMat.uniforms.uTime.value = t;
+        layerMeshes.forEach((lm) => (lm.mat.uniforms.uTime.value = t));
+
+        // ── PHASE 0 ──────────────────────────────────────────────────────
+        if (elapsed < PHASE_TIMES[1]) {
+          setPhaseUI(0);
+          layerMeshes.forEach((lm) => {
+            lm.mat.uniforms.uPulse.value = 1.0;
+            lm.mat.uniforms.uAlpha.value = lm.ld.opacity;
+            lm.mesh.scale.setScalar(1.0);
+            lm.mesh.visible = true;
+          });
+        }
+
+        // ── PHASE 1: Core Collapse ────────────────────────────────────────
+        else if (elapsed < PHASE_TIMES[2]) {
+          setPhaseUI(1);
+          const p =
+            (elapsed - PHASE_TIMES[1]) / (PHASE_TIMES[2] - PHASE_TIMES[1]);
+          layerMeshes[0].mesh.scale.setScalar(Math.max(0.05, 1.0 - p * 0.93));
+          layerMeshes[0].mat.uniforms.uAlpha.value = layerData[0].opacity;
+          for (let i = 1; i < 7; i++) {
+            const infall = p * 0.05 * (1.0 - (i / 6) * 0.6);
+            layerMeshes[i].mesh.scale.setScalar(Math.max(0.5, 1.0 - infall));
+          }
+          bloom.strength = 0.75 + p * 1.8;
+          layerMeshes.forEach((lm) => (lm.mat.uniforms.uPulse.value = p * 4.0));
+          if (p > 0.95 && !flashedPhase["flash1"]) {
+            flashedPhase["flash1"] = true;
+            doFlash(0.9);
+          }
+        }
+
+        // ── PHASE 2: Neutrino Burst ───────────────────────────────────────
+        else if (elapsed < PHASE_TIMES[3]) {
+          if (!flashedPhase[2]) {
+            flashedPhase[2] = true;
+            setPhaseUI(2);
+            neutPoints.visible = true;
+            doFlash(1.0);
+          }
+          const p =
+            (elapsed - PHASE_TIMES[2]) / (PHASE_TIMES[3] - PHASE_TIMES[2]);
+          neutMat.uniforms.uProgress.value = p;
+          bloom.strength = 2.3 - p * 1.1;
+          layerMeshes[0].mesh.scale.setScalar(0.08);
+          layerMeshes[0].mat.uniforms.uAlpha.value = layerData[0].opacity * 0.5;
+          const neutExpand = p < 0.4 ? 0 : (p - 0.4) / 0.6;
+          for (let i = 1; i < 7; i++) {
+            layerMeshes[i].mesh.scale.setScalar(
+              1.0 + neutExpand * 0.08 * (i / 6),
+            );
+            layerMeshes[i].mat.uniforms.uAlpha.value =
+              layerData[i].opacity * (0.6 + p * 0.6);
+          }
+        }
+
+        // ── PHASE 3: Shockwave ────────────────────────────────────────────
+        else if (elapsed < PHASE_TIMES[4]) {
+          if (!flashedPhase[3]) {
+            flashedPhase[3] = true;
+            setPhaseUI(3);
+            shockPoints.visible = true;
+            interiorPoints.visible = true;
+            neutPoints.visible = false;
+            doFlash(0.7);
+          }
+          const p =
+            (elapsed - PHASE_TIMES[3]) / (PHASE_TIMES[4] - PHASE_TIMES[3]);
+          let shockR;
+          if (p < 0.12) shockR = 0.18 + p * 5.0;
+          else if (p < 0.25) shockR = 0.78 + (p - 0.12) * 1.5;
+          else shockR = 0.98 + (p - 0.25) * 5.5;
+          shockMat.uniforms.uRadius.value = shockR;
+          intMat.uniforms.uRadius.value = shockR;
+          bloom.strength =
+            1.0 +
+            Math.exp(-Math.pow(p - 0.2, 2) * 25) * 1.2 +
+            Math.exp(-Math.pow(p - 0.9, 2) * 20) * 0.8;
+          for (let i = 0; i < 7; i++) {
+            const layerR = layerData[i].r;
+            if (shockR > layerR) {
+              const ejFraction = Math.min(
+                1.0,
+                (shockR - layerR) / (layerR * 0.5),
+              );
+              layerMeshes[i].mesh.scale.setScalar(1.0 + ejFraction * 0.4);
+              layerMeshes[i].mat.uniforms.uAlpha.value =
+                layerData[i].opacity * Math.max(0, 1.0 - ejFraction * 0.8);
+            } else {
+              const comprFrac = Math.max(0, 1.0 - shockR / layerR);
+              layerMeshes[i].mesh.scale.setScalar(1.0 - comprFrac * 0.03);
+              layerMeshes[i].mat.uniforms.uAlpha.value = layerData[i].opacity;
+            }
+          }
+          if (p > 0.5 && !flashedPhase["flash3"]) {
+            flashedPhase["flash3"] = true;
+            doFlash(0.45);
+          }
+        }
+
+        // ── PHASE 4: Envelope Ejection ────────────────────────────────────
+        else if (elapsed < PHASE_TIMES[5]) {
+          if (!flashedPhase[4]) {
+            flashedPhase[4] = true;
+            setPhaseUI(4);
+            ejectaPoints.visible = true;
+          }
+          const p =
+            (elapsed - PHASE_TIMES[4]) / (PHASE_TIMES[5] - PHASE_TIMES[4]);
+          ejMat.uniforms.uProgress.value = p;
+          shockMat.uniforms.uRadius.value = 4.5 + p * 4.0;
+          intMat.uniforms.uRadius.value = 4.5 + p * 4.0;
+          for (let i = 0; i < 7; i++) {
+            layerMeshes[i].mat.uniforms.uAlpha.value =
+              layerData[i].opacity * Math.max(0, 1.0 - p * 1.4);
+            layerMeshes[i].mesh.scale.setScalar(1.0 + p * (i * 0.18 + 0.5));
+          }
+          bloom.strength = 1.0 - p * 0.3;
+          if (!isDrag) {
+            tgtDist = 12 + p * 12;
+            document.getElementById("zv").textContent =
+              (12 / tgtDist).toFixed(1) + "×";
+          }
+        }
+
+        // ── PHASE 5: Remnant ──────────────────────────────────────────────
+        else {
+          if (!flashedPhase[5]) {
+            flashedPhase[5] = true;
+            setPhaseUI(5);
+            nsPoints.visible = true;
+            nsSurf.visible = true;
+            nsHalo.visible = true;
+            nebPoints.visible = true;
+            shockPoints.visible = false;
+            interiorPoints.visible = false;
+            ejectaPoints.visible = false;
+            layerMeshes.forEach((lm) => {
+              lm.mesh.visible = false;
+            });
+          }
+          const p = Math.min(
+            1.0,
+            (elapsed - PHASE_TIMES[5]) / (TOTAL_TIME - PHASE_TIMES[5]),
+          );
+          nebMat.uniforms.uExpand.value = p * 1.4;
+
+          // FIX: much lower bloom in remnant phase so NS looks round, not blown-out
+          bloom.strength = 0.38 + Math.sin(t * 28.0) * 0.04 + 0.04;
+
+          if (!isDrag) {
+            tgtDist = Math.max(16, 16 + p * 10);
+            document.getElementById("zv").textContent =
+              (12 / tgtDist).toFixed(1) + "×";
+          }
+        }
+
+        composer.render();
+      }
+      animate();
+    </script>
+  </body>
+</html>

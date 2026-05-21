@@ -1,0 +1,1264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1"
+    />
+    <title>Nebula — Stellar Nursery Physics</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        font-family: "Courier New", monospace;
+      }
+      #wrap {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+      }
+      canvas {
+        display: block;
+        position: absolute;
+        inset: 0;
+      }
+
+      /* ── HUD ── */
+      #hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: clamp(8px, 2vw, 18px) clamp(10px, 2.5vw, 22px);
+        background: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0.85),
+          transparent
+        );
+        pointer-events: none;
+      }
+      #title-block {
+      }
+      #main-title {
+        font-size: clamp(10px, 2.2vw, 15px);
+        letter-spacing: clamp(2px, 1vw, 5px);
+        text-transform: uppercase;
+        color: #e0c0ff;
+        margin-bottom: 4px;
+        text-shadow: 0 0 12px rgba(180, 100, 255, 0.6);
+      }
+      #sub-title {
+        font-size: clamp(7px, 1.3vw, 9px);
+        letter-spacing: 2px;
+        color: #9070b0;
+        text-transform: uppercase;
+      }
+      #legend {
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .lbl {
+        font-size: clamp(7px, 1.2vw, 9px);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #b090d0;
+      }
+      .ldot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        box-shadow: 0 0 4px 1px currentColor;
+      }
+      #metrics {
+        text-align: right;
+      }
+      #metrics p {
+        font-size: clamp(7px, 1.1vw, 9px);
+        color: #9070b0;
+        letter-spacing: 1px;
+        line-height: 2.1;
+      }
+      #metrics span {
+        color: #d0a0ff;
+        text-shadow: 0 0 8px rgba(180, 100, 255, 0.5);
+      }
+
+      /* ── BOTTOM PANEL ── */
+      #btm {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.92), transparent);
+        pointer-events: all;
+      }
+      #panel {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        border-top: 1px solid #2a1040;
+      }
+      .pc {
+        padding: clamp(6px, 1.5vw, 10px) clamp(8px, 2vw, 14px);
+        border-right: 1px solid #1a0828;
+      }
+      .pc:last-child {
+        border-right: none;
+      }
+      .pt {
+        font-size: clamp(6px, 1vw, 8px);
+        color: #8060a0;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .pv {
+        font-size: clamp(8px, 1.5vw, 11px);
+        color: #c090ff;
+        margin-bottom: 3px;
+        text-shadow: 0 0 6px rgba(180, 100, 255, 0.4);
+      }
+      .pd {
+        font-size: clamp(6px, 1vw, 8px);
+        color: #7050a0;
+        line-height: 1.9;
+      }
+
+      /* ── ZOOM ROW ── */
+      #zrow {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        align-items: center;
+        padding: 7px 0 10px;
+      }
+      .zbtn {
+        background: rgba(180, 100, 255, 0.08);
+        border: 1px solid #2a1040;
+        color: #9070c0;
+        padding: 5px 18px;
+        cursor: pointer;
+        font-family: "Courier New", monospace;
+        font-size: clamp(7px, 1.2vw, 9px);
+        letter-spacing: 1px;
+        border-radius: 2px;
+        transition: all 0.2s;
+      }
+      .zbtn:hover {
+        background: rgba(180, 100, 255, 0.18);
+        border-color: #6030a0;
+        color: #d0a0ff;
+      }
+      #zv {
+        color: #a080c0;
+        font-size: clamp(7px, 1.2vw, 9px);
+        min-width: 40px;
+        text-align: center;
+      }
+
+      /* ── SIDE BUTTONS ── */
+      #mode-panel {
+        position: absolute;
+        top: 50%;
+        left: clamp(8px, 2vw, 18px);
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        pointer-events: all;
+      }
+      .mbtn {
+        background: rgba(180, 100, 255, 0.06);
+        border: 1px solid #1a0828;
+        color: #7050a0;
+        padding: 6px 10px;
+        cursor: pointer;
+        font-family: "Courier New", monospace;
+        font-size: clamp(6px, 1.1vw, 8px);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        border-radius: 2px;
+        text-align: center;
+        transition: all 0.2s;
+      }
+      .mbtn.active {
+        background: rgba(180, 100, 255, 0.18);
+        border-color: #6030a0;
+        color: #d090ff;
+        text-shadow: 0 0 6px rgba(180, 100, 255, 0.5);
+      }
+      .mbtn:hover {
+        border-color: #4a1a7a;
+        color: #b070e0;
+      }
+
+      /* ── HINT ── */
+      #hint {
+        position: absolute;
+        right: clamp(8px, 2vw, 18px);
+        top: 50%;
+        transform: translateY(-50%);
+        text-align: right;
+        pointer-events: none;
+      }
+      #hint p {
+        font-size: clamp(6px, 1vw, 8px);
+        color: #6050a0;
+        letter-spacing: 1px;
+        margin-bottom: 3px;
+      }
+
+      /* ── TOOLTIP ── */
+      #tip {
+        position: fixed;
+        pointer-events: none;
+        z-index: 9999;
+        opacity: 0;
+        transition: opacity 0.18s;
+        max-width: 210px;
+      }
+      #tip.on {
+        opacity: 1;
+      }
+      #tip-in {
+        background: rgba(5, 2, 18, 0.95);
+        border: 1px solid #3a1060;
+        border-radius: 3px;
+        padding: 9px 13px;
+        backdrop-filter: blur(6px);
+      }
+      #tip-title {
+        font-size: clamp(8px, 1.2vw, 9px);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #d090ff;
+        margin-bottom: 6px;
+        text-shadow: 0 0 8px rgba(180, 100, 255, 0.5);
+      }
+      #tip-body {
+        font-size: clamp(7px, 1.1vw, 8px);
+        color: #9070b0;
+        line-height: 2;
+        letter-spacing: 0.5px;
+      }
+      #tip-body span {
+        color: #d0a0ff;
+      }
+      #tip-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        margin-bottom: 6px;
+        box-shadow: 0 0 8px 3px currentColor;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="wrap">
+      <!-- HUD -->
+      <div id="hud">
+        <div id="title-block">
+          <div id="main-title">Nebula — Stellar Nursery</div>
+          <div id="sub-title">
+            Radiative MHD · Photoionisation · Shock Physics
+          </div>
+          <div id="legend">
+            <div class="lbl">
+              <div
+                class="ldot"
+                style="background: #ff8060; color: #ff8060"
+              ></div>
+              <span style="color: #ff9070"
+                >H-α emission — ionised hydrogen</span
+              >
+            </div>
+            <div class="lbl">
+              <div
+                class="ldot"
+                style="background: #60a0ff; color: #60a0ff"
+              ></div>
+              <span style="color: #80b0ff">OIII — doubly ionised oxygen</span>
+            </div>
+            <div class="lbl">
+              <div
+                class="ldot"
+                style="background: #c060ff; color: #c060ff"
+              ></div>
+              <span style="color: #d080ff"
+                >dust lanes — extinction columns</span
+              >
+            </div>
+            <div class="lbl">
+              <div
+                class="ldot"
+                style="background: #ffe080; color: #ffe080"
+              ></div>
+              <span style="color: #ffe090">protostellar cores — YSO jets</span>
+            </div>
+            <div class="lbl">
+              <div
+                class="ldot"
+                style="background: #40ffcc; color: #40ffcc"
+              ></div>
+              <span style="color: #50ffd0">shock fronts — Rayleigh-Taylor</span>
+            </div>
+          </div>
+        </div>
+        <div id="metrics">
+          <p>distance <span>~1.34 kpc</span></p>
+          <p>T_ion <span>8 000 K</span></p>
+          <p>n_e <span>100 cm⁻³</span></p>
+          <p>B_field <span>~30 μG</span></p>
+          <p>E_turb <span>σ_v ≈ 4 km/s</span></p>
+          <p>age <span>~3 Myr</span></p>
+        </div>
+      </div>
+
+      <!-- SIDE MODES -->
+      <div id="mode-panel">
+        <div class="mbtn active" id="btn-all" onclick="setMode('all')">All</div>
+        <div class="mbtn" id="btn-ion" onclick="setMode('ion')">Ionised</div>
+        <div class="mbtn" id="btn-dust" onclick="setMode('dust')">Dust</div>
+        <div class="mbtn" id="btn-star" onclick="setMode('star')">Stars</div>
+        <div class="mbtn" id="btn-shk" onclick="setMode('shk')">Shocks</div>
+      </div>
+
+      <!-- HINT -->
+      <div id="hint">
+        <p>drag → orbit</p>
+        <p>scroll → zoom</p>
+        <p>pinch → zoom</p>
+        <p>hover → info</p>
+      </div>
+
+      <!-- BOTTOM PANEL -->
+      <div id="btm">
+        <div id="panel">
+          <div class="pc">
+            <div class="pt">Photoionisation</div>
+            <div class="pv">Strömgren sphere</div>
+            <div class="pd">
+              UV photons from OB stars ionise H. Recombination emits H-α 656 nm.
+              Lyman-α trapped.
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt">MHD Turbulence</div>
+            <div class="pv">Alfvén waves</div>
+            <div class="pd">
+              Magnetic pressure B²/8π. Kolmogorov cascade P(k)∝k⁻⁵/³. Ambipolar
+              diffusion.
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt">Shock Physics</div>
+            <div class="pv">Rankine-Hugoniot</div>
+            <div class="pd">
+              Mach 5–40 shocks. Rayleigh-Taylor instability. Kelvin-Helmholtz
+              pillars. SiO maser.
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt">Dust Extinction</div>
+            <div class="pv">A_V ~ 1–30 mag</div>
+            <div class="pd">
+              Silicate & carbonaceous grains. κ_ν ∝ ν^β, β≈2. FIR re-emission.
+              PAH bands.
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt">Star Formation</div>
+            <div class="pv">Jeans mass M_J</div>
+            <div class="pd">
+              Dense cores collapse. Protostellar jets (v~200 km/s). Herbig-Haro
+              objects. IMF.
+            </div>
+          </div>
+        </div>
+        <div id="zrow">
+          <button class="zbtn" onclick="zIn()">+ ZOOM</button>
+          <span id="zv">1.0×</span>
+          <button class="zbtn" onclick="zOut()">− ZOOM</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOOLTIP -->
+    <div id="tip">
+      <div id="tip-in">
+        <div id="tip-dot"></div>
+        <div id="tip-title">—</div>
+        <div id="tip-body">—</div>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+      /* ── RENDERER ── */
+      const wrap = document.getElementById("wrap");
+      let W = wrap.clientWidth,
+        H = wrap.clientHeight;
+      const isMobile = W < 768;
+      const renderer = new THREE.WebGLRenderer({
+        antialias: !isMobile,
+        alpha: false,
+      });
+      renderer.setSize(W, H);
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2),
+      );
+      renderer.setClearColor(0x000000, 1);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(55, W / H, 0.01, 3000);
+      let composer, bloom;
+
+      window.addEventListener("resize", () => {
+        W = wrap.clientWidth;
+        H = wrap.clientHeight;
+        renderer.setSize(W, H);
+        if (composer) composer.setSize(W, H);
+        camera.aspect = W / H;
+        camera.updateProjectionMatrix();
+      });
+
+      /* ── CAMERA ORBIT ── */
+      let orbitQ = new THREE.Quaternion();
+      orbitQ.setFromEuler(new THREE.Euler(-0.3, 0.15, 0));
+      let camDist = 28,
+        tgtDist = 28,
+        isDrag = false,
+        lX = 0,
+        lY = 0,
+        autoRot = true;
+      const upAxis = new THREE.Vector3(0, 1, 0);
+
+      function applyDrag(dx, dy) {
+        orbitQ.premultiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            -dx * 0.004,
+          ),
+        );
+        orbitQ.multiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(1, 0, 0),
+            -dy * 0.004,
+          ),
+        );
+      }
+      const getCamPos = () =>
+        new THREE.Vector3(0, 0, camDist).applyQuaternion(orbitQ);
+
+      wrap.addEventListener("mousedown", (e) => {
+        isDrag = true;
+        autoRot = false;
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      window.addEventListener("mouseup", () => (isDrag = false));
+      window.addEventListener("mousemove", (e) => {
+        if (!isDrag) return;
+        applyDrag(e.clientX - lX, e.clientY - lY);
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      wrap.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          tgtDist *= e.deltaY > 0 ? 1.09 : 0.92;
+          tgtDist = Math.max(3, Math.min(200, tgtDist));
+          document.getElementById("zv").textContent =
+            (28 / tgtDist).toFixed(1) + "×";
+        },
+        { passive: false },
+      );
+
+      let lTD = 0,
+        lTX = 0,
+        lTY = 0;
+      wrap.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 1) {
+            isDrag = true;
+            autoRot = false;
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2)
+            lTD = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+        },
+        { passive: true },
+      );
+      wrap.addEventListener("touchend", () => (isDrag = false), {
+        passive: true,
+      });
+      wrap.addEventListener(
+        "touchmove",
+        (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1 && isDrag) {
+            applyDrag(e.touches[0].clientX - lTX, e.touches[0].clientY - lTY);
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+            tgtDist = Math.max(3, Math.min(200, (tgtDist * lTD) / d));
+            lTD = d;
+            document.getElementById("zv").textContent =
+              (28 / tgtDist).toFixed(1) + "×";
+          }
+        },
+        { passive: false },
+      );
+
+      window.zIn = () => {
+        tgtDist = Math.max(3, tgtDist * 0.6);
+        document.getElementById("zv").textContent =
+          (28 / tgtDist).toFixed(1) + "×";
+      };
+      window.zOut = () => {
+        tgtDist = Math.min(200, tgtDist * 1.6);
+        document.getElementById("zv").textContent =
+          (28 / tgtDist).toFixed(1) + "×";
+      };
+
+      /* ── PRNG ── */
+      function mulberry32(seed) {
+        return function () {
+          seed |= 0;
+          seed = (seed + 0x6d2b79f5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rng = mulberry32(0xc0de1337);
+
+      function hash3(x, y, z) {
+        let s = Math.sin(x * 127.1 + y * 311.7 + z * 74.3) * 43758.5453;
+        return s - Math.floor(s);
+      }
+      function smooth(t) {
+        return t * t * (3 - 2 * t);
+      }
+      function triNoise(x, y, z, f) {
+        const xi = Math.floor(x * f),
+          yi = Math.floor(y * f),
+          zi = Math.floor(z * f);
+        const xf = x * f - xi,
+          yf = y * f - yi,
+          zf = z * f - zi;
+        const sx = smooth(xf),
+          sy = smooth(yf),
+          sz = smooth(zf);
+        const v000 = hash3(xi, yi, zi),
+          v100 = hash3(xi + 1, yi, zi),
+          v010 = hash3(xi, yi + 1, zi),
+          v110 = hash3(xi + 1, yi + 1, zi);
+        const v001 = hash3(xi, yi, zi + 1),
+          v101 = hash3(xi + 1, yi, zi + 1),
+          v011 = hash3(xi, yi + 1, zi + 1),
+          v111 = hash3(xi + 1, yi + 1, zi + 1);
+        return (
+          v000 * (1 - sx) * (1 - sy) * (1 - sz) +
+          v100 * sx * (1 - sy) * (1 - sz) +
+          v010 * (1 - sx) * sy * (1 - sz) +
+          v110 * sx * sy * (1 - sz) +
+          v001 * (1 - sx) * (1 - sy) * sz +
+          v101 * sx * (1 - sy) * sz +
+          v011 * (1 - sx) * sy * sz +
+          v111 * sx * sy * sz
+        );
+      }
+      function fbm(x, y, z) {
+        return (
+          triNoise(x, y, z, 0.7) * 1.0 +
+          triNoise(x, y, z, 1.4) * 0.5 +
+          triNoise(x, y, z, 2.9) * 0.25 +
+          triNoise(x, y, z, 5.8) * 0.125
+        );
+      }
+      /* curl-noise — physics turbulence */
+      function curl(x, y, z, eps = 0.01) {
+        const dx = (fbm(x + eps, y, z) - fbm(x - eps, y, z)) / (2 * eps);
+        const dy = (fbm(x, y + eps, z) - fbm(x, y - eps, z)) / (2 * eps);
+        const dz = (fbm(x, y, z + eps) - fbm(x, y, z - eps)) / (2 * eps);
+        return [dy - dz, dz - dx, dx - dy];
+      }
+
+      const SZ = 18;
+
+      /* ── BACKGROUND STARS ── */
+      {
+        const N = isMobile ? 5000 : 18000;
+        const p = new Float32Array(N * 3),
+          c = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) {
+          const r = 100 + rng() * 600,
+            t = rng() * Math.PI * 2,
+            ph = Math.acos(2 * rng() - 1);
+          p[i * 3] = r * Math.sin(ph) * Math.cos(t);
+          p[i * 3 + 1] = r * Math.sin(ph) * Math.sin(t);
+          p[i * 3 + 2] = r * Math.cos(ph);
+          const sc = rng(),
+            br = 0.15 + rng() * 0.35;
+          if (sc < 0.55) {
+            c[i * 3] = 0.5 * br;
+            c[i * 3 + 1] = 0.6 * br;
+            c[i * 3 + 2] = br;
+          } else if (sc < 0.8) {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.82 * br;
+            c[i * 3 + 2] = 0.45 * br;
+          } else {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.3 * br;
+            c[i * 3 + 2] = 0.08 * br;
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+        scene.add(
+          new THREE.Points(
+            g,
+            new THREE.PointsMaterial({
+              size: 0.12,
+              vertexColors: true,
+              sizeAttenuation: true,
+            }),
+          ),
+        );
+      }
+
+      /* ══════════════════════════════════════════════════════════
+   FIX 1: SOFT CIRCULAR POINT SPRITES
+   All shaders now use a proper Gaussian soft-circle kernel.
+   Key: gl_PointSize must be ≥ 3 for the circle math to work,
+   and we use a smooth radial falloff instead of a hard discard.
+   We discard only beyond radius 0.5, then apply soft*alpha.
+══════════════════════════════════════════════════════════ */
+
+      /* Shared soft-circle fragment code injected into each shader */
+      const SOFT_CIRCLE = `
+  vec2 _uv = gl_PointCoord - 0.5;
+  float _r  = dot(_uv, _uv); // r² — no sqrt needed
+  if (_r > 0.25) discard;    // outside circle (0.5² = 0.25)
+  float _soft = 1.0 - smoothstep(0.0, 0.25, _r);
+`;
+
+      /* ══════════════════════════════════════════════════════════
+   LAYER 1 — IONISED H-α GAS CLOUD
+   Physics: Strömgren photoionisation, recombination glow
+══════════════════════════════════════════════════════════ */
+      const haVert = `
+attribute float aFade, aPhase, aT, aSize;
+uniform float uTime;
+varying float vA, vT;
+void main() {
+  vec3 p = position;
+  float wave = sin(p.x*2.1 + uTime*0.35 + aPhase)*0.04 + cos(p.z*1.8 + uTime*0.28)*0.03;
+  p.y += wave;
+  float pulse = 0.55 + 0.45*sin(aPhase + uTime*0.6);
+  vA  = aFade * pulse;
+  vT  = aT;
+  gl_Position  = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  gl_PointSize = max(3.0, 2.0 + aFade * 5.0 + aSize * 3.0);
+}`;
+      const haFrag = `
+varying float vA, vT;
+void main() {
+  ${SOFT_CIRCLE}
+  vec3 col = mix(vec3(0.95, 0.22, 0.08), vec3(0.15, 0.55, 1.0), vT * 0.6);
+  gl_FragColor = vec4(col, _soft * vA * 0.55);
+}`;
+
+      const NHA = isMobile ? 35000 : 100000;
+      const haV = new Float32Array(NHA * 3);
+      const haF = new Float32Array(NHA);
+      const haP = new Float32Array(NHA);
+      const haT = new Float32Array(NHA);
+      const haSz = new Float32Array(NHA);
+      for (let i = 0; i < NHA; i++) {
+        let x, y, z, d;
+        for (let t = 0; t < 8; t++) {
+          x = (rng() - 0.5) * SZ;
+          y = (rng() - 0.5) * SZ * 0.6;
+          z = (rng() - 0.5) * SZ;
+          d = fbm(x, y, z);
+          if (d > 0.5) break;
+        }
+        const r2 = x * x + y * y + z * z;
+        const radial = Math.exp(-r2 / (SZ * SZ * 0.18));
+        haV[i * 3] = x;
+        haV[i * 3 + 1] = y;
+        haV[i * 3 + 2] = z;
+        haF[i] = Math.max(0, radial * (d - 0.3) * 2.5);
+        haP[i] = rng() * Math.PI * 2;
+        haT[i] = rng();
+        haSz[i] = rng();
+      }
+      const haGeo = new THREE.BufferGeometry();
+      haGeo.setAttribute("position", new THREE.Float32BufferAttribute(haV, 3));
+      haGeo.setAttribute("aFade", new THREE.Float32BufferAttribute(haF, 1));
+      haGeo.setAttribute("aPhase", new THREE.Float32BufferAttribute(haP, 1));
+      haGeo.setAttribute("aT", new THREE.Float32BufferAttribute(haT, 1));
+      haGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(haSz, 1));
+      const haMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: haVert,
+        fragmentShader: haFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const haPoints = new THREE.Points(haGeo, haMat);
+      scene.add(haPoints);
+
+      /* ══════════════════════════════════════════════════════════
+   LAYER 2 — OIII EMISSION (doubly ionised oxygen)
+   Physics: collisional excitation in hot shock-heated gas
+══════════════════════════════════════════════════════════ */
+      const oiiiVert = `
+attribute float aFade, aPhase, aSize;
+uniform float uTime;
+varying float vA;
+void main() {
+  vec3 p = position;
+  float drift = sin(p.z*3.1 + uTime*0.5 + aPhase)*0.035;
+  p.x += drift;
+  float pulse = 0.45 + 0.55*sin(aPhase*1.3 + uTime*0.8);
+  vA = aFade * pulse;
+  gl_Position  = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  gl_PointSize = max(3.0, 2.0 + aFade * 4.0 + aSize * 2.5);
+}`;
+      const oiiiFrag = `
+varying float vA;
+void main() {
+  ${SOFT_CIRCLE}
+  gl_FragColor = vec4(0.1, 0.75, 1.0, _soft * vA * 0.45);
+}`;
+      const NOIII = isMobile ? 18000 : 55000;
+      const oV = new Float32Array(NOIII * 3),
+        oF = new Float32Array(NOIII),
+        oP = new Float32Array(NOIII),
+        oSz = new Float32Array(NOIII);
+      for (let i = 0; i < NOIII; i++) {
+        const th = rng() * Math.PI * 2,
+          ph = Math.acos(2 * rng() - 1);
+        const r = (2 + rng() * 7) * Math.pow(rng(), 0.5);
+        oV[i * 3] = r * Math.sin(ph) * Math.cos(th) + (rng() - 0.5) * 2;
+        oV[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th) * 0.55;
+        oV[i * 3 + 2] = r * Math.cos(ph);
+        oF[i] = 0.15 + rng() * 0.55;
+        oP[i] = rng() * Math.PI * 2;
+        oSz[i] = rng();
+      }
+      const oGeo = new THREE.BufferGeometry();
+      oGeo.setAttribute("position", new THREE.Float32BufferAttribute(oV, 3));
+      oGeo.setAttribute("aFade", new THREE.Float32BufferAttribute(oF, 1));
+      oGeo.setAttribute("aPhase", new THREE.Float32BufferAttribute(oP, 1));
+      oGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(oSz, 1));
+      const oMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: oiiiVert,
+        fragmentShader: oiiiFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const oPoints = new THREE.Points(oGeo, oMat);
+      scene.add(oPoints);
+
+      /* ══════════════════════════════════════════════════════════
+   LAYER 3 — DUST LANES (extinction — curl-noise advected)
+   FIX 4: Much stronger filamentary contrast.
+   - Higher threshold for density gating (denser filaments)
+   - Larger, more varied point sizes to show streaks
+   - Two curl passes for nested filament structure
+   - Brighter colour range (deep purple → magenta)
+══════════════════════════════════════════════════════════ */
+      const dustVert = `
+attribute float aFade, aPhase, aDrift, aSize;
+uniform float uTime;
+varying float vA, vFade;
+void main() {
+  vec3 p = position;
+  float d = aDrift * sin(uTime*0.22 + aPhase) * 0.08;
+  p += vec3(d, -d*0.4, d*0.6);
+  float pulse = 0.55 + 0.45*sin(aPhase + uTime*0.38);
+  vA    = aFade * pulse;
+  vFade = aFade;
+  gl_Position  = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  gl_PointSize = max(3.0, 1.5 + aFade * 8.0 + aSize * 5.0);
+}`;
+      const dustFrag = `
+varying float vA, vFade;
+void main() {
+  ${SOFT_CIRCLE}
+  // Stronger purple-magenta, brighter for high-density clumps
+  vec3 col = mix(vec3(0.45, 0.05, 0.65), vec3(0.75, 0.15, 0.9), vFade);
+  gl_FragColor = vec4(col, _soft * vA * 0.65);
+}`;
+      const NDST = isMobile ? 20000 : 60000;
+      const dV = new Float32Array(NDST * 3),
+        dF = new Float32Array(NDST);
+      const dP = new Float32Array(NDST),
+        dDr = new Float32Array(NDST);
+      const dSz = new Float32Array(NDST);
+      let di = 0;
+      while (di < NDST) {
+        let x = (rng() - 0.5) * SZ,
+          y = (rng() - 0.5) * SZ * 0.5,
+          z = (rng() - 0.5) * SZ;
+        /* Two nested curl passes for richer filament morphology */
+        const [cx, cy, cz] = curl(x * 0.18, y * 0.18, z * 0.18);
+        x += cx * 2.2;
+        y += cy * 2.2;
+        z += cz * 2.2;
+        const [cx2, cy2, cz2] = curl(x * 0.32, y * 0.32, z * 0.32, 0.005);
+        x += cx2 * 0.8;
+        y += cy2 * 0.8;
+        z += cz2 * 0.8;
+        const d = fbm(x, y, z);
+        /* Higher threshold → tighter, more visible filaments */
+        if (d < 0.6) continue;
+        dV[di * 3] = x;
+        dV[di * 3 + 1] = y;
+        dV[di * 3 + 2] = z;
+        /* Remap so high-density regions get much brighter values */
+        dF[di] = Math.max(0, Math.pow((d - 0.6) / 0.4, 0.6));
+        dP[di] = rng() * Math.PI * 2;
+        dDr[di] = (rng() - 0.5) * 2;
+        dSz[di] = rng();
+        di++;
+      }
+      const dGeo = new THREE.BufferGeometry();
+      dGeo.setAttribute("position", new THREE.Float32BufferAttribute(dV, 3));
+      dGeo.setAttribute("aFade", new THREE.Float32BufferAttribute(dF, 1));
+      dGeo.setAttribute("aPhase", new THREE.Float32BufferAttribute(dP, 1));
+      dGeo.setAttribute("aDrift", new THREE.Float32BufferAttribute(dDr, 1));
+      dGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(dSz, 1));
+      const dustMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: dustVert,
+        fragmentShader: dustFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const dustPoints = new THREE.Points(dGeo, dustMat);
+      scene.add(dustPoints);
+
+      /* ══════════════════════════════════════════════════════════
+   LAYER 4 — PROTOSTELLAR CORES + YSO JETS
+   Physics: gravitational collapse, bipolar outflow momentum
+══════════════════════════════════════════════════════════ */
+      const starVert = `
+attribute float aMass, aPhase, aJet;
+uniform float uTime;
+varying float vA, vMass, vJet;
+void main() {
+  float pulse = 0.78 + 0.22*sin(uTime*2.1 + aPhase);
+  vA = pulse; vMass = aMass; vJet = aJet;
+  gl_Position  = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_PointSize = max(4.0, 4.0 + aMass*12.0 + aJet*3.0);
+}`;
+      const starFrag = `
+varying float vA, vMass, vJet;
+void main() {
+  vec2  cxy  = gl_PointCoord - 0.5;
+  float d    = length(cxy);
+  if (d > 0.5) discard;
+  float soft = 1.0 - smoothstep(0.0, 0.5, d);
+  float glow = exp(-d * d * 10.0);
+  vec3  core = mix(vec3(1.0, 0.9, 0.5), vec3(0.4, 0.9, 1.0), vJet);
+  vec3  col  = mix(vec3(0.6, 0.3, 1.0), core, glow);
+  gl_FragColor = vec4(col, soft * vA * 0.97);
+}`;
+
+      const starData = [];
+      for (let a = 0; a < 2000 && starData.length < 60; a++) {
+        const x = (rng() - 0.5) * SZ * 0.7,
+          y = (rng() - 0.5) * SZ * 0.4,
+          z = (rng() - 0.5) * SZ * 0.7;
+        const d = fbm(x, y, z);
+        if (d < 0.6 && rng() > 0.05) continue;
+        starData.push({
+          x,
+          y,
+          z,
+          mass: 0.2 + rng() * 0.8,
+          jet: rng() > 0.6 ? 1 : 0,
+        });
+      }
+      const sV = new Float32Array(starData.length * 3);
+      const sM = new Float32Array(starData.length);
+      const sPh = new Float32Array(starData.length);
+      const sJ = new Float32Array(starData.length);
+      starData.forEach((s, i) => {
+        sV[i * 3] = s.x;
+        sV[i * 3 + 1] = s.y;
+        sV[i * 3 + 2] = s.z;
+        sM[i] = s.mass;
+        sPh[i] = rng() * Math.PI * 2;
+        sJ[i] = s.jet;
+      });
+      const sGeo = new THREE.BufferGeometry();
+      sGeo.setAttribute("position", new THREE.Float32BufferAttribute(sV, 3));
+      sGeo.setAttribute("aMass", new THREE.Float32BufferAttribute(sM, 1));
+      sGeo.setAttribute("aPhase", new THREE.Float32BufferAttribute(sPh, 1));
+      sGeo.setAttribute("aJet", new THREE.Float32BufferAttribute(sJ, 1));
+      const starMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: starVert,
+        fragmentShader: starFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const starPoints = new THREE.Points(sGeo, starMat);
+      scene.add(starPoints);
+
+      /* ── YSO BIPOLAR JETS ── */
+      const jetVert = `
+attribute float aT, aPhase;
+uniform float uTime;
+varying float vA, vT;
+void main() {
+  float eFade = smoothstep(0., 0.08, aT) * smoothstep(1., 0.9, aT);
+  float pulse  = 0.5 + 0.5*sin(aT*8.0 - uTime*2.5 + aPhase);
+  vA = eFade * pulse; vT = aT;
+  gl_Position  = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_PointSize = max(3.0, 2.0 + (1.0 - aT) * 2.0);
+}`;
+      const jetFrag = `
+varying float vA, vT;
+void main() {
+  ${SOFT_CIRCLE}
+  vec3 col = mix(vec3(0.1, 0.9, 0.7), vec3(1.0, 0.95, 0.3), vT*vT);
+  gl_FragColor = vec4(col, _soft * vA * 0.8);
+}`;
+      const jetV = [],
+        jetT = [],
+        jetPh = [];
+      const JSEG = 40;
+      starData
+        .filter((s) => s.jet)
+        .forEach((s) => {
+          [-1, 1].forEach((dir) => {
+            const ph = rng() * Math.PI * 2,
+              len = 2 + rng() * 4;
+            for (let k = 0; k <= JSEG; k++) {
+              const t = k / JSEG;
+              jetV.push(s.x, s.y + dir * t * len, s.z);
+              jetT.push(t);
+              jetPh.push(ph);
+            }
+          });
+        });
+      const jGeo = new THREE.BufferGeometry();
+      jGeo.setAttribute("position", new THREE.Float32BufferAttribute(jetV, 3));
+      jGeo.setAttribute("aT", new THREE.Float32BufferAttribute(jetT, 1));
+      jGeo.setAttribute("aPhase", new THREE.Float32BufferAttribute(jetPh, 1));
+      const jetMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: jetVert,
+        fragmentShader: jetFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const jetPoints = new THREE.Points(jGeo, jetMat);
+      scene.add(jetPoints);
+
+      /* ══════════════════════════════════════════════════════════
+   LAYER 5 — SHOCK FRONTS (Rayleigh-Taylor instability)
+   FIX 2: Much denser, brighter, with visible RT fingers.
+   Key changes:
+   - 3× more particles concentrated on shell surface
+   - Finger amplitude boosted (was 0.8, now 1.8)
+   - Multiple harmonic modes for realistic finger pattern
+   - Colour: bright cyan-to-orange gradient with high alpha
+   - Larger point sizes for visual coherence
+══════════════════════════════════════════════════════════ */
+      const shkVert = `
+attribute float aFade, aPhase, aProg, aSize;
+uniform float uTime;
+varying float vA, vProg;
+void main() {
+  vec3 p = position;
+  float shockWave = sin(aProg*6.28 - uTime*1.4 + aPhase)*0.06;
+  p.x += shockWave;
+  float pulse = 0.5 + 0.5*abs(sin(aProg*3.14 - uTime*1.4 + aPhase));
+  vA = aFade * pulse; vProg = aProg;
+  gl_Position  = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  gl_PointSize = max(3.0, 2.5 + aFade * 5.0 + aSize * 3.0);
+}`;
+      const shkFrag = `
+varying float vA, vProg;
+void main() {
+  ${SOFT_CIRCLE}
+  vec3 col = mix(vec3(0.05, 1.0, 0.65), vec3(1.0, 0.5, 0.05), vProg);
+  gl_FragColor = vec4(col, _soft * vA * 0.75);
+}`;
+      const NSH = isMobile ? 15000 : 45000;
+      const shV = new Float32Array(NSH * 3),
+        shF = new Float32Array(NSH);
+      const shP = new Float32Array(NSH),
+        shPr = new Float32Array(NSH);
+      const shSz = new Float32Array(NSH);
+      for (let i = 0; i < NSH; i++) {
+        /* Multiple shell radii for nested shock structure */
+        const shellIdx = Math.floor(rng() * 3);
+        const Rbase = [3.5, 5.5, 7.5][shellIdx];
+        const th = rng() * Math.PI * 2,
+          ph = Math.acos(2 * rng() - 1);
+
+        /* Rayleigh-Taylor fingers: sum of harmonic modes */
+        const m1 = 5 + Math.floor(rng() * 4); // primary mode
+        const m2 = 11 + Math.floor(rng() * 5); // secondary mode
+        const fingerAmp = 1.8;
+        const finger =
+          Math.sin(th * m1 + rng() * 0.3) * 0.6 +
+          Math.sin(th * m2 + ph * 3.0 + rng() * 0.2) * 0.3 +
+          Math.cos(ph * 4.0 + th * 2.0) * 0.1;
+        /* Shell thickness concentrated at the front surface */
+        const spread = rng() < 0.75 ? rng() * 0.3 : rng() * 0.8;
+        const rf = Rbase + finger * fingerAmp * (0.5 + spread);
+
+        shV[i * 3] = rf * Math.sin(ph) * Math.cos(th);
+        shV[i * 3 + 1] = rf * Math.sin(ph) * Math.sin(th) * 0.55;
+        shV[i * 3 + 2] = rf * Math.cos(ph);
+
+        /* Brightest at the shock front (low spread), dimmer in wake */
+        shF[i] = Math.max(0.3, 0.9 - spread * 0.6);
+        shP[i] = rng() * Math.PI * 2;
+        shPr[i] = rng();
+        shSz[i] = rng();
+      }
+      const shGeo = new THREE.BufferGeometry();
+      shGeo.setAttribute("position", new THREE.Float32BufferAttribute(shV, 3));
+      shGeo.setAttribute("aFade", new THREE.Float32BufferAttribute(shF, 1));
+      shGeo.setAttribute("aPhase", new THREE.Float32BufferAttribute(shP, 1));
+      shGeo.setAttribute("aProg", new THREE.Float32BufferAttribute(shPr, 1));
+      shGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(shSz, 1));
+      const shkMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: shkVert,
+        fragmentShader: shkFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const shkPoints = new THREE.Points(shGeo, shkMat);
+      scene.add(shkPoints);
+
+      /* ── STAR HALOS ── */
+      const haloVert = `varying vec3 vN; void main(){ vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+      const haloFrag = `uniform float uT, uJet; varying vec3 vN; void main(){ float rim=pow(1.0-abs(dot(vN,vec3(0,0,1))),3.5); float pulse=0.6+0.4*sin(uT*1.1); vec3 col=mix(vec3(0.6,0.2,1.0),vec3(0.2,0.8,1.0),uJet); gl_FragColor=vec4(col, rim*0.25*pulse); }`;
+      starData.forEach((s) => {
+        if (s.mass < 0.4) return;
+        const mat = new THREE.ShaderMaterial({
+          uniforms: { uT: { value: 0 }, uJet: { value: s.jet } },
+          vertexShader: haloVert,
+          fragmentShader: haloFrag,
+          transparent: true,
+          side: THREE.BackSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const m = new THREE.Mesh(
+          new THREE.SphereGeometry(0.12 + s.mass * 0.22, 14, 14),
+          mat,
+        );
+        m.position.set(s.x, s.y, s.z);
+        scene.add(m);
+        window._haloMats = window._haloMats || [];
+        window._haloMats.push(mat);
+      });
+
+      /* ── POST-PROCESSING ── */
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      /* Slightly stronger bloom to compensate for soft particles being less individually bright */
+      bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 1.1, 0.5, 0.78);
+      composer.addPass(bloom);
+
+      /* ── MODE CONTROL ── */
+      window.setMode = function (m) {
+        document
+          .querySelectorAll(".mbtn")
+          .forEach((b) => b.classList.remove("active"));
+        document.getElementById("btn-" + m).classList.add("active");
+        haPoints.visible = m === "all" || m === "ion";
+        oPoints.visible = m === "all" || m === "ion";
+        dustPoints.visible = m === "all" || m === "dust";
+        starPoints.visible = m === "all" || m === "star";
+        jetPoints.visible = m === "all" || m === "star";
+        shkPoints.visible = m === "all" || m === "shk";
+      };
+
+      /* ── TOOLTIP ── */
+      const tip = document.getElementById("tip");
+      const ttTitle = document.getElementById("tip-title");
+      const ttBody = document.getElementById("tip-body");
+      const ttDot = document.getElementById("tip-dot");
+      const raycaster = new THREE.Raycaster();
+      raycaster.params.Points.threshold = 0.45;
+      const mouse = new THREE.Vector2();
+      let hideTimer = null;
+
+      const TIP = {
+        STAR: {
+          color: "#ffe080",
+          title: "Protostellar Core — YSO",
+          lines: [
+            { l: "Class", v: "Class 0/I young stellar object" },
+            { l: "Temp", v: "T_dust ~ 30–300 K" },
+            { l: "Jet speed", v: "v ~ 150–400 km/s" },
+            { l: "Note", v: "Herbig-Haro outflow" },
+          ],
+        },
+        GAS: {
+          color: "#ff7050",
+          title: "Ionised H-α Gas Cloud",
+          lines: [
+            { l: "Emission", v: "H-α 656.3 nm" },
+            { l: "T_e", v: "~8 000 K" },
+            { l: "n_e", v: "~100 cm⁻³" },
+            { l: "Note", v: "Strömgren sphere boundary" },
+          ],
+        },
+        OIII: {
+          color: "#50c0ff",
+          title: "OIII Doubly-ionised Oxygen",
+          lines: [
+            { l: "Emission", v: "[OIII] 495 & 500 nm" },
+            { l: "T_e", v: "~15 000 K" },
+            { l: "Region", v: "Hot inner ionised zone" },
+            { l: "Note", v: "Shock-heated gas tracer" },
+          ],
+        },
+      };
+
+      function showTip(x, y, type) {
+        const d = TIP[type];
+        ttDot.style.background = d.color;
+        ttDot.style.color = d.color;
+        ttTitle.textContent = d.title;
+        let h = "";
+        for (const l of d.lines) h += `${l.l}: <span>${l.v}</span><br>`;
+        ttBody.innerHTML = h;
+        const tw = 215,
+          th2 = 125;
+        let tx = x + 16,
+          ty = y - 10;
+        if (tx + tw > W) tx = x - tw - 12;
+        if (ty + th2 > H) ty = y - th2 - 10;
+        tip.style.left = tx + "px";
+        tip.style.top = ty + "px";
+        tip.classList.add("on");
+      }
+      function hideTip() {
+        tip.classList.remove("on");
+      }
+
+      wrap.addEventListener("mousemove", (e) => {
+        if (isDrag) {
+          hideTip();
+          return;
+        }
+        mouse.x = (e.clientX / W) * 2 - 1;
+        mouse.y = -(e.clientY / H) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const sHits = raycaster.intersectObject(starPoints);
+        if (sHits.length) {
+          showTip(e.clientX, e.clientY, "STAR");
+          clearTimeout(hideTimer);
+          return;
+        }
+        const oHits = raycaster.intersectObject(oPoints);
+        if (oHits.length) {
+          showTip(e.clientX, e.clientY, "OIII");
+          clearTimeout(hideTimer);
+          return;
+        }
+        const gHits = raycaster.intersectObject(haPoints);
+        if (gHits.length) {
+          showTip(e.clientX, e.clientY, "GAS");
+          clearTimeout(hideTimer);
+          return;
+        }
+        hideTimer = setTimeout(hideTip, 80);
+      });
+      wrap.addEventListener("mouseleave", hideTip);
+
+      /* ── ANIMATE ── */
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        if (autoRot)
+          orbitQ.premultiply(
+            new THREE.Quaternion().setFromAxisAngle(upAxis, 0.0005),
+          );
+        camDist += (tgtDist - camDist) * 0.07;
+        const cp = getCamPos();
+        camera.position.copy(cp);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld();
+        haMat.uniforms.uTime.value = t;
+        oMat.uniforms.uTime.value = t;
+        dustMat.uniforms.uTime.value = t;
+        starMat.uniforms.uTime.value = t;
+        jetMat.uniforms.uTime.value = t;
+        shkMat.uniforms.uTime.value = t;
+        (window._haloMats || []).forEach((m) => (m.uniforms.uT.value = t));
+        composer.render();
+      }
+      animate();
+    </script>
+  </body>
+</html>
