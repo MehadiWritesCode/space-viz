@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kerr Black Hole — v4</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        font-family: "Courier New", monospace;
+      }
+      #wrap {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+      }
+      canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: block;
+      }
+      #ui {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 16px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        background: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0.85),
+          transparent
+        );
+      }
+      #legend {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .lbl {
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ldot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      #metrics {
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      #metrics p {
+        font-size: 8px;
+        color: #999;
+        letter-spacing: 1px;
+      }
+      #metrics span {
+        color: #fff;
+      }
+      #btm {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent);
+        pointer-events: all;
+      }
+      #panel {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        border-top: 1px solid #1a1a1a;
+      }
+      .pc {
+        padding: 10px 12px;
+        border-right: 1px solid #111;
+      }
+      .pc:last-child {
+        border-right: none;
+      }
+      .pt {
+        font-size: 7px;
+        color: #888;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .pv {
+        font-size: 10px;
+        color: #fff;
+        margin-bottom: 2px;
+      }
+      .pd {
+        font-size: 7px;
+        color: #666;
+        line-height: 1.7;
+      }
+      #zrow {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 0 10px;
+      }
+      .zbtn {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid #333;
+        color: #ccc;
+        padding: 4px 18px;
+        cursor: pointer;
+        font-family: "Courier New", monospace;
+        font-size: 8px;
+        letter-spacing: 1px;
+        border-radius: 2px;
+        pointer-events: all;
+      }
+      .zbtn:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: #666;
+      }
+      #zv {
+        color: #888;
+        font-size: 8px;
+        min-width: 40px;
+        text-align: center;
+      }
+      #hint {
+        position: absolute;
+        top: 50%;
+        right: 18px;
+        transform: translateY(-50%);
+        text-align: right;
+        pointer-events: none;
+      }
+      #hint p {
+        font-size: 7.5px;
+        color: #555;
+        letter-spacing: 1px;
+        margin-bottom: 3px;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="wrap">
+      <div id="ui">
+        <div id="topbar">
+          <div id="legend">
+            <div class="lbl">
+              <div class="ldot" style="background: #fff"></div>
+              <span style="color: #fff">event horizon — oblate (Kerr)</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #88aaff"></div>
+              <span style="color: #88aaff">photon sphere n=0,1,2</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #ff8833"></div>
+              <span style="color: #ff8833"
+                >accretion disk — Novikov-Thorne</span
+              >
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #44ffcc"></div>
+              <span style="color: #44ffcc">relativistic jet (a=0.998)</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #cc66ff"></div>
+              <span style="color: #cc66ff">ergosphere / frame dragging</span>
+            </div>
+          </div>
+          <div id="metrics">
+            <p>spin parameter <span>a = 0.998 M</span></p>
+            <p>ISCO <span>r ≈ 1.237 Rs</span></p>
+            <p>ergosphere <span>r_erg = 2M (equator)</span></p>
+            <p>jet power <span>∝ a² / (1+√(1−a²))²</span></p>
+            <p>frame drag <span>Ω_H = a / 2Mr_+</span></p>
+          </div>
+        </div>
+        <div id="hint">
+          <p>drag → orbit</p>
+          <p>scroll → zoom</p>
+          <p>pinch → zoom</p>
+        </div>
+        <div id="btm">
+          <div id="panel">
+            <div class="pc">
+              <div class="pt">Kerr Metric</div>
+              <div class="pv">ds² = Kerr(r,θ)</div>
+              <div class="pd">
+                Boyer-Lindquist coords। Σ=r²+a²cos²θ, Δ=r²-2Mr+a²।
+                r_+=M+√(M²-a²)। a=0.998 near-extremal।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Ray Tracing</div>
+              <div class="pv">null geodesics</div>
+              <div class="pd">
+                Carter constants। b=L/E impact param। RK4 integration। Photon
+                rings n=0,1,2।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Novikov-Thorne</div>
+              <div class="pv">T ∝ f(r)^(1/4)</div>
+              <div class="pd">
+                F∝(r-r_ISCO)/r⁴। ISCO inner edge। Doppler+grav redshift।
+                T→spectrum map।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Blandford-Znajek</div>
+              <div class="pv">P_jet ∝ a²B²M²</div>
+              <div class="pd">
+                Spin-powered jet। B-field threads horizon। Γ~10। M87*, Cyg A
+                observed।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Ergosphere</div>
+              <div class="pv">r_erg = M+√(M²-a²cos²θ)</div>
+              <div class="pd">
+                Frame dragging zone। Co-rotation mandatory। Penrose process।
+                Oblate spin shape।
+              </div>
+            </div>
+          </div>
+          <div id="zrow">
+            <button class="zbtn" onclick="zIn()">+ ZOOM</button>
+            <span id="zv">1.0×</span>
+            <button class="zbtn" onclick="zOut()">ZOOM −</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+      const wrap = document.getElementById("wrap");
+      let W = wrap.clientWidth,
+        H = wrap.clientHeight;
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(W, H);
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.2 : 2),
+      );
+      renderer.setClearColor(0x000000, 1);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, W / H, 0.01, 3000);
+      let composer, bloom;
+
+      window.addEventListener("resize", () => {
+        W = wrap.clientWidth;
+        H = wrap.clientHeight;
+        renderer.setSize(W, H);
+        if (composer) composer.setSize(W, H);
+        if (bloom) bloom.resolution.set(W, H);
+        camera.aspect = W / H;
+        camera.updateProjectionMatrix();
+      });
+
+      // ── CAMERA CONTROLS ──────────────────────────────────────────────────────────
+      let orbitQ = new THREE.Quaternion();
+      orbitQ.setFromEuler(new THREE.Euler(-0.32, 0, 0));
+      let camDist = 7,
+        tgtDist = 7;
+      let isDrag = false,
+        lX = 0,
+        lY = 0,
+        autoRot = true;
+      const upAxis = new THREE.Vector3(0, 1, 0);
+
+      function applyDrag(dx, dy) {
+        orbitQ.premultiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            -dx * 0.005,
+          ),
+        );
+        orbitQ.multiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(1, 0, 0),
+            -dy * 0.005,
+          ),
+        );
+      }
+      function getCamPos() {
+        return new THREE.Vector3(0, 0, camDist).applyQuaternion(orbitQ);
+      }
+
+      wrap.addEventListener("mousedown", (e) => {
+        isDrag = true;
+        autoRot = false;
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      window.addEventListener("mouseup", () => (isDrag = false));
+      window.addEventListener("mousemove", (e) => {
+        if (!isDrag) return;
+        applyDrag(e.clientX - lX, e.clientY - lY);
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      wrap.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          tgtDist *= e.deltaY > 0 ? 1.1 : 0.91;
+          tgtDist = Math.max(2.5, Math.min(200, tgtDist));
+          document.getElementById("zv").textContent =
+            (9 / tgtDist).toFixed(1) + "×";
+        },
+        { passive: false },
+      );
+
+      let lTD = 0,
+        lTX = 0,
+        lTY = 0;
+      wrap.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 1) {
+            isDrag = true;
+            autoRot = false;
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2)
+            lTD = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+        },
+        { passive: true },
+      );
+      wrap.addEventListener("touchend", () => (isDrag = false), {
+        passive: true,
+      });
+      wrap.addEventListener(
+        "touchmove",
+        (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1 && isDrag) {
+            applyDrag(e.touches[0].clientX - lTX, e.touches[0].clientY - lTY);
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+            tgtDist = Math.max(2.5, Math.min(200, (tgtDist * lTD) / d));
+            lTD = d;
+            document.getElementById("zv").textContent =
+              (9 / tgtDist).toFixed(1) + "×";
+          }
+        },
+        { passive: false },
+      );
+      window.zIn = () => {
+        tgtDist = Math.max(2.5, tgtDist * 0.6);
+        document.getElementById("zv").textContent =
+          (9 / tgtDist).toFixed(1) + "×";
+      };
+      window.zOut = () => {
+        tgtDist = Math.min(200, tgtDist * 1.6);
+        document.getElementById("zv").textContent =
+          (9 / tgtDist).toFixed(1) + "×";
+      };
+
+      // ── STARS ────────────────────────────────────────────────────────────────────
+      {
+        const N = window.innerWidth < 768 ? 8000 : 22000;
+        const p = new Float32Array(N * 3),
+          c = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) {
+          const r = 120 + Math.random() * 600,
+            t = Math.random() * Math.PI * 2,
+            ph = Math.acos(2 * Math.random() - 1);
+          p[i * 3] = r * Math.sin(ph) * Math.cos(t);
+          p[i * 3 + 1] = r * Math.sin(ph) * Math.sin(t);
+          p[i * 3 + 2] = r * Math.cos(ph);
+          const sc = Math.random(),
+            br = 0.4 + Math.random() * 0.6;
+          if (sc < 0.5) {
+            c[i * 3] = 0.7 * br;
+            c[i * 3 + 1] = 0.82 * br;
+            c[i * 3 + 2] = br;
+          } else if (sc < 0.78) {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.92 * br;
+            c[i * 3 + 2] = 0.6 * br;
+          } else {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.35 * br;
+            c[i * 3 + 2] = 0.15 * br;
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+        scene.add(
+          new THREE.Points(
+            g,
+            new THREE.PointsMaterial({
+              size: 0.16,
+              vertexColors: true,
+              sizeAttenuation: true,
+            }),
+          ),
+        );
+      }
+
+      // ── NEBULAE ──────────────────────────────────────────────────────────────────
+      function nebula(cx, cy, cz, rx, ry, rz, r, g, b, N, op) {
+        const p = new Float32Array(N * 3),
+          c = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) {
+          const u = Math.random() * Math.PI * 2,
+            v = Math.acos(2 * Math.random() - 1),
+            br = Math.random();
+          p[i * 3] =
+            cx +
+            rx * Math.sin(v) * Math.cos(u) +
+            (Math.random() - 0.5) * rx * 0.6;
+          p[i * 3 + 1] =
+            cy +
+            ry * Math.sin(v) * Math.sin(u) +
+            (Math.random() - 0.5) * ry * 0.6;
+          p[i * 3 + 2] =
+            cz + rz * Math.cos(v) + (Math.random() - 0.5) * rz * 0.6;
+          c[i * 3] = r * br;
+          c[i * 3 + 1] = g * br;
+          c[i * 3 + 2] = b * br;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(p, 3));
+        geo.setAttribute("color", new THREE.BufferAttribute(c, 3));
+        scene.add(
+          new THREE.Points(
+            geo,
+            new THREE.PointsMaterial({
+              size: 0.7,
+              vertexColors: true,
+              sizeAttenuation: true,
+              transparent: true,
+              opacity: op,
+              depthWrite: false,
+            }),
+          ),
+        );
+      }
+      nebula(-110, 55, -80, 70, 40, 55, 0.4, 0.15, 1, 7000, 0.3);
+      nebula(120, -50, 70, 60, 32, 48, 1, 0.2, 0.04, 6000, 0.25);
+      nebula(20, -80, -150, 42, 26, 38, 0.08, 0.9, 0.6, 4000, 0.22);
+
+      // ── KERR PARAMS ──────────────────────────────────────────────────────────────
+      const a = 0.998,
+        M = 1.0;
+      const rPlus = M + Math.sqrt(M * M - a * a);
+      const rISCO = 1.237;
+
+      const bhGroup = new THREE.Group();
+      scene.add(bhGroup);
+
+      // ── EVENT HORIZON ─────────────────────────────────────────────────────────────
+      const ehMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(rPlus, 64, 64),
+        new THREE.MeshBasicMaterial({ color: 0x000000 }),
+      );
+      ehMesh.scale.y = Math.sqrt(1 - (a * a) / 4);
+      bhGroup.add(ehMesh);
+
+      // ── FIX: ERGOSPHERE — oblate shell, equatorial glow সঠিক, solid ring নয় ───
+      // আগে scale.y=0.58 দিলে equator খুব bright হয়ে solid purple ring দেখাত।
+      // এখন theta-dependent alpha দিয়ে সঠিক oblate shell তৈরি করা হয়েছে।
+      const ergoVert = `
+        varying vec3 vN;
+        varying float vLat;
+        void main(){
+          vN = normalize(normalMatrix * normal);
+          // latitude: 0=equator, 1=pole — normalized position থেকে
+          vec3 np = normalize(position);
+          vLat = abs(np.y);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`;
+
+      const ergoFrag = `
+        uniform float uT;
+        varying vec3 vN;
+        varying float vLat;
+        void main(){
+          // rim: edge-on glow
+          float rim = pow(1.0 - abs(dot(vN, vec3(0,0,1))), 3.0);
+          // equatorial zone brightest, fades to poles
+          float eqGlow = pow(1.0 - vLat, 2.5) * 0.6;
+          // polar cap glow (weak)
+          float polGlow = pow(vLat, 4.0) * 0.15;
+          float pulse = 0.65 + 0.35 * sin(uT * 1.8 + vLat * 6.0);
+          // color: equator=magenta-purple, pole=blue-purple
+          vec3 col = mix(vec3(0.9, 0.15, 0.8), vec3(0.3, 0.1, 0.9), vLat);
+          // alpha: rim + equatorial glow — poles dim
+          float alpha = (rim * 0.45 + eqGlow + polGlow) * pulse;
+          alpha = clamp(alpha, 0.0, 0.7);
+          gl_FragColor = vec4(col, alpha);
+        }`;
+
+      const ergoMat = new THREE.ShaderMaterial({
+        uniforms: { uT: { value: 0 } },
+        vertexShader: ergoVert,
+        fragmentShader: ergoFrag,
+        transparent: true,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      // FIX: scale.y কমানো হয়েছে — আগে 0.58 ছিল যা equator crush করত
+      const ergoMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(2.0, 64, 64),
+        ergoMat,
+      );
+      ergoMesh.scale.set(1.0, 0.72, 1.0);
+      bhGroup.add(ergoMesh);
+
+      const ergoFrontMat = new THREE.ShaderMaterial({
+        uniforms: { uT: { value: 0 } },
+        vertexShader: ergoVert,
+        fragmentShader: `
+          uniform float uT;
+          varying vec3 vN;
+          varying float vLat;
+          void main(){
+            float rim=pow(1.0-abs(dot(vN,vec3(0,0,1))),7.0);
+            float pulse=0.7+0.3*sin(uT*1.8);
+            vec3 col=mix(vec3(0.8,0.1,0.7),vec3(0.4,0.1,0.9),vLat);
+            gl_FragColor=vec4(col,rim*0.25*pulse);
+          }`,
+        transparent: true,
+        side: THREE.FrontSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const ergoFront = new THREE.Mesh(
+        new THREE.SphereGeometry(2.0, 64, 64),
+        ergoFrontMat,
+      );
+      ergoFront.scale.set(1.0, 0.72, 1.0);
+      bhGroup.add(ergoFront);
+
+      // ── PHOTON SPHERES ────────────────────────────────────────────────────────────
+      [
+        { r: 1.52, op: 0.68, col: "vec3(0.5,0.72,1.0)" },
+        { r: 1.92, op: 0.32, col: "vec3(0.35,0.55,1.0)" },
+        { r: 2.38, op: 0.14, col: "vec3(0.2,0.35,0.8)" },
+      ].forEach(({ r, op, col }) => {
+        bhGroup.add(
+          new THREE.Mesh(
+            new THREE.SphereGeometry(r, 48, 48),
+            new THREE.ShaderMaterial({
+              uniforms: { uT: { value: 0 } },
+              vertexShader: `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+              fragmentShader: `uniform float uT;varying vec3 vN;void main(){float rim=pow(1.-abs(dot(vN,vec3(0,0,1))),5.0);float p=0.85+0.15*sin(uT*2.1);gl_FragColor=vec4(${col},rim*${op.toFixed(2)}*p);}`,
+              transparent: true,
+              side: THREE.BackSide,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            }),
+          ),
+        );
+      });
+
+      // ── DISK GEOMETRY BUILDER ─────────────────────────────────────────────────────
+      function buildDiskGeo(inner, outer, radSegs, ringSegs) {
+        const pos = [],
+          uvs = [];
+        for (let r = 0; r < ringSegs; r++) {
+          const r0 = inner + (outer - inner) * (r / ringSegs);
+          const r1 = inner + (outer - inner) * ((r + 1) / ringSegs);
+          for (let a2 = 0; a2 < radSegs; a2++) {
+            const a0 = (a2 / radSegs) * Math.PI * 2,
+              a1 = ((a2 + 1) / radSegs) * Math.PI * 2;
+            pos.push(
+              r0 * Math.cos(a0),
+              0,
+              r0 * Math.sin(a0),
+              r1 * Math.cos(a0),
+              0,
+              r1 * Math.sin(a0),
+              r1 * Math.cos(a1),
+              0,
+              r1 * Math.sin(a1),
+            );
+            pos.push(
+              r0 * Math.cos(a0),
+              0,
+              r0 * Math.sin(a0),
+              r1 * Math.cos(a1),
+              0,
+              r1 * Math.sin(a1),
+              r0 * Math.cos(a1),
+              0,
+              r0 * Math.sin(a1),
+            );
+            const u0 = r / ringSegs,
+              u1 = (r + 1) / ringSegs;
+            uvs.push(
+              u0,
+              a0 / (Math.PI * 2),
+              u1,
+              a0 / (Math.PI * 2),
+              u1,
+              a1 / (Math.PI * 2),
+            );
+            uvs.push(
+              u0,
+              a0 / (Math.PI * 2),
+              u1,
+              a1 / (Math.PI * 2),
+              u0,
+              a1 / (Math.PI * 2),
+            );
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+        return geo;
+      }
+
+      const diskUniforms = {
+        uT: { value: 0 },
+        uCam: { value: new THREE.Vector3(0, 2.5, 9) },
+        uBH: { value: new THREE.Vector3(0, 0, 0) },
+        uA: { value: a },
+        uRISCO: { value: rISCO },
+      };
+
+      const dVert = `
+        varying vec3 vW;
+        uniform float uT;
+        void main(){
+          vec3 p=position;
+          float r=length(p.xz);
+          float thickness=smoothstep(1.3,3.5,r)*(1.0-smoothstep(4.5,8.5,r))*0.22;
+          float wave=sin(r*2.5-uT*1.8)*cos(atan(p.z,p.x)*3.0+uT*0.5);
+          p.y+=wave*thickness;
+          vec4 wp=modelMatrix*vec4(p,1.0);
+          vW=wp.xyz;
+          gl_Position=projectionMatrix*viewMatrix*wp;
+        }`;
+
+      // ── FIX: DISK FRAGMENT — top-view spiral structure উন্নত করা হয়েছে ───────────
+      // আগে top-view-এ শুধু red blob দেখাত। এখন spiral arms বেশি visible।
+      const dFrag = `
+        precision highp float;
+        uniform float uT,uA,uRISCO;
+        uniform vec3 uCam,uBH;
+        varying vec3 vW;
+
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+        float fbm(vec2 p){float v=0.,amp=.5;for(int i=0;i<7;i++){v+=amp*noise(p);p*=2.13;amp*=.48;}return v;}
+
+        void main(){
+          vec3 rel=vW-uBH;
+          float r=length(rel.xz);
+          float rIn=max(uRISCO*1.02,1.28);
+          float rOut=8.5;
+          if(r<rIn||r>rOut) discard;
+
+          float rRatio=r/uRISCO;
+          float NT=max(0.0,(1.0-1.0/sqrt(rRatio)))/pow(rRatio,3.0)*6.5;
+          if(NT<0.004) discard;
+
+          float gravFactor=sqrt(max(0.0,1.0-2.0/(r+0.001)));
+          float Omega=1.0/(pow(r,1.5)+uA);
+          float vK=clamp(r*Omega,0.0,0.97);
+          float gamma=1.0/sqrt(max(0.001,1.0-vK*vK));
+          float ang=atan(rel.z,rel.x);
+          float speedFactor=1.0+(3.0/(r+0.001));
+          float phase=ang-uT*Omega*2.5*speedFactor;
+          vec2 uv=vec2(phase/6.2832+0.5,(r-rIn)/(rOut-rIn));
+
+          // FIX: turbulence কে spiral arm pattern-এ পরিণত করা হয়েছে
+          // top-view-এ arm structure দেখা যাবে
+          float spiralArm=sin(phase*2.0+r*0.8-uT*0.6)*0.5+0.5;
+          float t1=fbm(uv*vec2(24.,14.)+vec2(uT*.18,0.));
+          float t2=fbm(uv*vec2(55.,28.)-vec2(uT*.36,uT*.18))*.4;
+          float t3=fbm(uv*vec2(5.,2.5)+vec2(uT*.08,uT*.04))*.3;
+          float turb=clamp(t1+t2+t3,0.0,1.0);
+          // spiral arm modulation
+          float structuredTurb=mix(turb, turb*spiralArm*1.4, 0.45);
+          structuredTurb=clamp(structuredTurb,0.0,1.0);
+
+          // hot spots
+          float hs1=exp(-pow(mod(phase+1.2,6.28)-3.14,2.)*12.-pow(r-2.5,2.)*3.)*1.8;
+          float hs2=exp(-pow(mod(phase+3.8,6.28)-3.14,2.)*18.-pow(r-1.85,2.)*5.)*1.4;
+          float hotspot=(hs1+hs2)*0.5*(0.7+0.3*sin(uT*3.7+ang*2.));
+
+          // 3D Doppler beaming
+          vec3 viewDir=normalize(uCam-vW);
+          vec2 posXZ=normalize(rel.xz);
+          vec3 velDir3D=vec3(-posXZ.y,0.0,posXZ.x);
+          float cosTheta=dot(velDir3D,viewDir);
+          float beta=vK*0.95;
+          float D=clamp(1.0/(gamma*(1.0-beta*cosTheta)),0.05,8.0);
+          float doppler=pow(D,4.0)+0.15;
+
+          float Teff=clamp(NT*0.22*gravFactor,0.0,1.0);
+          float Tobs=clamp(Teff*pow(clamp(D,0.1,5.0),1.5),0.0,1.0);
+
+          vec3 col;
+          if(Tobs<0.08)      col=mix(vec3(0.3,0.01,0.0),vec3(0.8,0.08,0.01),Tobs/0.08);
+          else if(Tobs<0.18) col=mix(vec3(0.8,0.08,0.01),vec3(1.,.18,.02),(Tobs-.08)/.10);
+          else if(Tobs<0.32) col=mix(vec3(1.,.18,.02),vec3(1.,.55,.06),(Tobs-.18)/.14);
+          else if(Tobs<0.50) col=mix(vec3(1.,.55,.06),vec3(1.,.80,.25),(Tobs-.32)/.18);
+          else if(Tobs<0.68) col=mix(vec3(1.,.80,.25),vec3(1.,.94,.72),(Tobs-.50)/.18);
+          else if(Tobs<0.84) col=mix(vec3(1.,.94,.72),vec3(.95,.97,1.0),(Tobs-.68)/.16);
+          else               col=mix(vec3(.95,.97,1.0),vec3(.72,.84,1.0),(Tobs-.84)/.16);
+          col=clamp(col,0.0,1.0);
+
+          col*=0.22+0.52*structuredTurb+hotspot*0.26;
+          col*=doppler;
+
+          col+=vec3(1.0,0.6,0.15)*exp(-pow((r-rIn)*5.0,2.0))*1.2;
+          col+=vec3(0.15,0.3,0.6)*exp(-pow(r-2.0,2.0)*2.0)*0.12;
+
+          float iFade=smoothstep(rIn,rIn+0.5,r);
+          float oFade=1.0-smoothstep(rOut-0.8,rOut,r);
+          float alpha=iFade*oFade*clamp(NT*0.55+structuredTurb*0.18+hotspot*0.2,0.0,0.98);
+          gl_FragColor=vec4(col,alpha);
+        }`;
+
+      const dMat = new THREE.ShaderMaterial({
+        uniforms: diskUniforms,
+        vertexShader: dVert,
+        fragmentShader: dFrag,
+        transparent: true,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      bhGroup.add(
+        new THREE.Mesh(
+          buildDiskGeo(
+            rISCO * 1.02,
+            8.5,
+            window.innerWidth < 768 ? 220 : 512,
+            window.innerWidth < 768 ? 40 : 80,
+          ),
+          dMat,
+        ),
+      );
+
+      // ── LENSED ARCS ───────────────────────────────────────────────────────────────
+      const arcFrag = `
+        precision highp float;
+        uniform float uT,uA,uRISCO;
+        uniform vec3 uCam,uBH;
+        varying vec3 vW;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+        float fbm(vec2 p){float v=0.,amp=.5;for(int i=0;i<5;i++){v+=amp*noise(p);p*=2.1;amp*=.5;}return v;}
+        void main(){
+          vec3 rel=vW-uBH;
+          float r=length(rel.xz);
+          float rIn=1.30,rOut=6.0;
+          if(r<rIn||r>rOut) discard;
+          float rRatio=r/uRISCO;
+          float NT=max(0.0,(1.0-1.0/sqrt(rRatio)))/pow(rRatio,3.0)*5.0;
+          if(NT<0.006) discard;
+          float Omega=1.0/(pow(r,1.5)+uA);
+          float vK=clamp(r*Omega,0.0,0.97);
+          float ang=atan(rel.z,rel.x);
+          float speedFactor=1.0+(3.0/(r+0.001));
+          float phase=ang-uT*Omega*2.5*speedFactor;
+          vec2 uv=vec2(phase/6.2832+0.5,(r-rIn)/(rOut-rIn));
+          float turb=fbm(uv*vec2(10.,6.)+vec2(uT*.20,0.))*.85+.15;
+          float gravF=sqrt(max(0.0,1.0-2.0/(r+0.001)));
+          float Tobs=clamp(NT*0.25*gravF,0.0,1.0);
+          vec3 col;
+          if(Tobs<0.20)      col=mix(vec3(.7,.12,.01),vec3(1.,.40,.05),Tobs/.20);
+          else if(Tobs<0.55) col=mix(vec3(1.,.40,.05),vec3(1.,.85,.35),(Tobs-.20)/.35);
+          else               col=mix(vec3(1.,.85,.35),vec3(.9,.96,1.0),(Tobs-.55)/.45);
+          col=clamp(col,0.0,1.0)*turb;
+          vec3 viewDir=normalize(uCam-vW);
+          vec2 posXZ=normalize(rel.xz);
+          vec3 velDir3D=vec3(-posXZ.y,0.0,posXZ.x);
+          float cosTheta=dot(velDir3D,viewDir);
+          float beta=vK*0.95;
+          float gam=1.0/sqrt(max(0.001,1.0-beta*beta));
+          float D=clamp(1.0/(gam*(1.0-beta*cosTheta)),0.05,6.0);
+          col*=pow(D,3.5)+0.15;
+          float iFade=smoothstep(rIn,rIn+0.35,r);
+          float oFade=1.0-smoothstep(rOut-0.5,rOut,r);
+          gl_FragColor=vec4(col,iFade*oFade*clamp(NT*0.4,0.0,0.85)*0.75);
+        }`;
+
+      function addArc(inner, outer, tiltX, scaleY) {
+        const mat = new THREE.ShaderMaterial({
+          uniforms: diskUniforms,
+          vertexShader: dVert,
+          fragmentShader: arcFrag,
+          transparent: true,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          vertexColors: true,
+        });
+        const m = new THREE.Mesh(buildDiskGeo(inner, outer, 384, 48), mat);
+        m.rotation.x = tiltX;
+        m.scale.y = scaleY;
+        bhGroup.add(m);
+      }
+      addArc(1.35, 5.5, Math.PI - 0.34, 0.6);
+      addArc(1.4, 3.5, Math.PI - 0.18, 0.38);
+      addArc(1.38, 2.8, Math.PI - 0.48, 0.2);
+      addArc(1.4, 4.5, 0.34, 0.55);
+      addArc(1.45, 2.8, 0.18, 0.3);
+
+      // ── FIX: JET — দুটো jet একই Y-axis-এ collinear, offset নেই ────────────────
+      // আগে particle generation-এ random ang2 দিয়ে x/z scatter হতো
+      // এখন jet cone এমনভাবে তৈরি যে center Y-axis সবসময় (0, y, 0) এ থাকে
+      const jetVert = `
+        attribute float aT,aS,aW,aR;
+        attribute float aSideSign; // +1 বা -1, side বোঝানোর জন্য
+        uniform float uTime;
+        varying float vA,vS,vYsign;
+        void main(){
+          vec3 p=position;
+          // spiral: শুধু XZ plane-এ, Y axis বরাবর কোনো drift নেই
+          float twist=sin(p.y*aW+uTime*2.5+aR)*aS;
+          float twistZ=cos(p.y*aW+uTime*2.5+aR)*aS;
+          p.x+=twist;
+          p.z+=twistZ;
+          // FIX: p.x এবং p.z scale করা হচ্ছে, কিন্তু p.y untouched
+          // এতে jet Y-axis থেকে lateral drift করে না
+
+          float eFade=smoothstep(0.0,0.5,abs(p.y)/18.0)*smoothstep(1.0,0.55,abs(p.y)/20.0);
+          float pulse=0.7+0.3*sin(aT*8.0-uTime*4.0+abs(p.y)*0.5);
+          vA=eFade*pulse*0.78;
+          vS=aT;
+          // FIX: aSideSign attribute থেকে সরাসরি sign নেওয়া হচ্ছে
+          // p.y sign নয় — কারণ spiral twist করার পরে sign change হতে পারে
+          vYsign=aSideSign;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
+          gl_PointSize=max(1.5, 5.5-aT*3.0);
+        }`;
+
+      const jetFrag = `
+        varying float vA,vS,vYsign;
+        void main(){
+          if(vA<0.008) discard;
+          vec2 cxy=gl_PointCoord-0.5;
+          float d=length(cxy);
+          if(d>0.5) discard;
+          float soft=1.0-smoothstep(0.2,0.5,d);
+          vec3 jetCol;
+          if(vYsign>0.0){
+            // approaching (উপরে) → blueshifted
+            jetCol=mix(vec3(0.1,0.5,1.0),vec3(0.7,0.9,1.0),vS*vS);
+            jetCol=mix(jetCol,vec3(1.0,1.0,1.0),smoothstep(0.4,0.0,d)*0.6);
+          } else {
+            // receding (নিচে) → redshifted
+            jetCol=mix(vec3(1.0,0.25,0.02),vec3(1.0,0.72,0.1),vS*vS);
+            jetCol=mix(jetCol,vec3(1.0,1.0,0.8),smoothstep(0.4,0.0,d)*0.5);
+          }
+          gl_FragColor=vec4(jetCol,vA*soft);
+        }`;
+
+      function makeJet() {
+        const NP = window.innerWidth < 768 ? 4000 : 12000;
+        const verts = [],
+          aT = [],
+          aS = [],
+          aW = [],
+          aR = [],
+          aSideSign = [];
+        for (let i = 0; i < NP; i++) {
+          const side = i < NP / 2 ? 1 : -1;
+          const t = Math.random();
+          const yAbs = 0.3 + t * 18.0 * (0.9 + Math.random() * 0.2);
+          const y = side * yAbs;
+
+          // FIX: jet cone — center always at x=0, z=0
+          // cone angle ~3° থেকে radius হিসাব করা হচ্ছে
+          const coneAngle = 0.03;
+          const coneR = yAbs * Math.tan(coneAngle);
+          // particle গুলো cone-এর মধ্যে, কিন্তু center Y-axis বরাবর থাকে
+          const pR = coneR * (0.2 + Math.random() * 0.8);
+          const pAng = Math.random() * Math.PI * 2;
+          // x এবং z শুধু cone radius-এর মধ্যে
+          verts.push(pR * Math.cos(pAng), y, pR * Math.sin(pAng));
+
+          aT.push(t);
+          aS.push(0.06 + Math.random() * 0.1); // spiral amplitude
+          aW.push(0.8 + Math.random() * 1.4);
+          aR.push(Math.random() * Math.PI * 2);
+          // FIX: side sign সরাসরি store করা হচ্ছে
+          aSideSign.push(side);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(verts, 3),
+        );
+        geo.setAttribute("aT", new THREE.Float32BufferAttribute(aT, 1));
+        geo.setAttribute("aS", new THREE.Float32BufferAttribute(aS, 1));
+        geo.setAttribute("aW", new THREE.Float32BufferAttribute(aW, 1));
+        geo.setAttribute("aR", new THREE.Float32BufferAttribute(aR, 1));
+        geo.setAttribute(
+          "aSideSign",
+          new THREE.Float32BufferAttribute(aSideSign, 1),
+        );
+        const mat = new THREE.ShaderMaterial({
+          uniforms: { uTime: { value: 0 } },
+          vertexShader: jetVert,
+          fragmentShader: jetFrag,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        bhGroup.add(new THREE.Points(geo, mat));
+        return mat;
+      }
+      const jetMat = makeJet();
+
+      // ── JET SHEATH ────────────────────────────────────────────────────────────────
+      {
+        const NJ = 4000;
+        const jv = [],
+          ja = [],
+          js = [];
+        for (let i = 0; i < NJ; i++) {
+          const side = i < NJ / 2 ? 1 : -1;
+          const t = Math.random();
+          const yAbs = 1 + t * 22;
+          // FIX: sheath-ও same cone pattern follow করছে
+          const sheathR = (0.15 + t * 3.5) * (0.6 + Math.random() * 0.8);
+          const ang = Math.random() * Math.PI * 2;
+          jv.push(
+            sheathR * Math.cos(ang),
+            side * yAbs,
+            sheathR * Math.sin(ang),
+          );
+          ja.push(t);
+          js.push(side);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(jv, 3));
+        geo.setAttribute("aT", new THREE.Float32BufferAttribute(ja, 1));
+        geo.setAttribute("aR", new THREE.Float32BufferAttribute(js, 1));
+        const sheathMat = new THREE.ShaderMaterial({
+          uniforms: { uTime: { value: 0 } },
+          vertexShader: `attribute float aT,aR;uniform float uTime;varying float vA,vS,vR;void main(){float eFade=smoothstep(0.,.8,aT)*smoothstep(1.,.3,aT*0.055);vA=eFade*0.14;vS=aT;vR=aR;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=3.0;}`,
+          fragmentShader: `varying float vA,vS,vR;void main(){if(vA<.003)discard;vec3 c=vR>0.?mix(vec3(0.1,0.35,0.9),vec3(0.05,0.15,0.55),vS):mix(vec3(0.7,0.18,0.03),vec3(0.5,0.12,0.01),vS);gl_FragColor=vec4(c,vA*0.6);}`,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        bhGroup.add(new THREE.Points(geo, sheathMat));
+        window._sheathMat = sheathMat;
+      }
+
+      // ── GEODESIC FLOW LINES ───────────────────────────────────────────────────────
+      {
+        const NL = 300,
+          S = 80;
+        const verts = [],
+          a0 = [],
+          a1 = [],
+          a2 = [],
+          a3 = [],
+          a4 = [];
+        for (let i = 0; i < NL; i++) {
+          const ang = Math.random() * Math.PI * 2,
+            r0 = 5 + Math.random() * 12,
+            y0 = (Math.random() - 0.5) * 6;
+          const fA = ang + Math.PI + (Math.random() - 0.5) * 0.8,
+            sp = 0.03 + Math.random() * 0.06;
+          let x = Math.cos(ang) * r0,
+            y = y0,
+            z = Math.sin(ang) * r0;
+          const fx = Math.cos(fA) * sp,
+            fz = Math.sin(fA) * sp,
+            fy = (Math.random() - 0.5) * 0.012;
+          const phase = Math.random() * Math.PI * 2,
+            wA = 0.015 + Math.random() * 0.025,
+            wF = 4 + Math.random() * 7,
+            lid = i / NL;
+          for (let s = 0; s < S; s++) {
+            const r = Math.sqrt(x * x + y * y + z * z);
+            if (r < 1.1) break;
+            const gv = 0.022 / (r * r),
+              nx = x / r,
+              nz = z / r;
+            const sp2 = Math.sqrt(fx * fx + fz * fz) + 1e-5,
+              dotVN = (fx * nx + fz * nz) / sp2,
+              b2 = r * r * (1 - dotVN * dotVN),
+              factor = b2 > 2.5 ? 0.22 : 1.3;
+            const rXZ = Math.sqrt(x * x + z * z) + 0.001,
+              frameDrag = (a * 0.012) / (r * r + 0.1);
+            const fdX = (-z / rXZ) * frameDrag,
+              fdZ = (x / rXZ) * frameDrag;
+            x -= nx * gv * r * factor;
+            z -= nz * gv * r * factor;
+            x += fdX;
+            z += fdZ;
+            x += fx;
+            y += fy;
+            z += fz;
+            verts.push(x, y, z);
+            a0.push(lid);
+            a1.push(s / S);
+            a2.push(wA);
+            a3.push(wF);
+            a4.push(phase);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(verts, 3),
+        );
+        geo.setAttribute(
+          "aD0",
+          new THREE.Float32BufferAttribute(new Float32Array(a0), 1),
+        );
+        geo.setAttribute(
+          "aD1",
+          new THREE.Float32BufferAttribute(new Float32Array(a1), 1),
+        );
+        geo.setAttribute(
+          "aD2",
+          new THREE.Float32BufferAttribute(new Float32Array(a2), 1),
+        );
+        geo.setAttribute(
+          "aD3",
+          new THREE.Float32BufferAttribute(new Float32Array(a3), 1),
+        );
+        geo.setAttribute(
+          "aD4",
+          new THREE.Float32BufferAttribute(new Float32Array(a4), 1),
+        );
+        const stMat = new THREE.ShaderMaterial({
+          uniforms: { uT: { value: 0 }, uA: { value: a } },
+          vertexShader: `attribute float aD0,aD1,aD2,aD3,aD4;uniform float uT,uA;varying float vA,vS,vC;void main(){vec3 p=position;float r=length(p);vC=smoothstep(4.0,1.5,r);float rXZ=length(p.xz)+.001;float w=sin(aD1*aD3*3.14159+uT*2.2+aD4)*aD2+sin(aD1*aD3*1.8*3.14159-uT*1.5+aD4*1.6)*aD2*.35;float fd=uA*0.006/(r*r+0.1);p.x+=(p.z/rXZ)*(w+fd);p.z+=(-p.x/rXZ)*(w+fd);p.y+=w*.15;float eF=smoothstep(0.,.12,aD1)*smoothstep(1.,.85,aD1);float hF=smoothstep(1.2,3.5,r);float pulse=sin(aD1*6.28-uT*2.6+aD0*57.3)*.22+.78;vA=eF*hF*pulse*.12;vS=aD1;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=1.2;}`,
+          fragmentShader: `varying float vA,vS,vC;void main(){if(vA<.004)discard;vec3 fc=mix(vec3(.04,.55,.38),vec3(.18,.82,.58),vS);vec3 cc=mix(vec3(1.,.48,.04),vec3(.8,.18,.02),vS);gl_FragColor=vec4(mix(fc,cc,vC),vA);}`,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        scene.add(new THREE.Points(geo, stMat));
+        window._stMat = stMat;
+      }
+
+      // ── MAGNETIC FIELD LINES ──────────────────────────────────────────────────────
+      {
+        const NM = 180,
+          mv = [],
+          ma = [];
+        for (let i = 0; i < NM; i++) {
+          const phi = Math.random() * Math.PI * 2,
+            r0 = 1.8 + Math.random() * 4.5,
+            NP2 = 50;
+          for (let s = 0; s < NP2; s++) {
+            const t = s / NP2,
+              y = Math.sin(t * Math.PI * 1.5 - Math.PI * 0.75) * r0 * 0.85;
+            const r2 = r0 * (1 - Math.pow(2 * t - 1, 2) * 0.48),
+              twistFactor = 3.5 / (Math.pow(r0, 1.5) + 0.1),
+              twist = a * t * twistFactor * 4.5;
+            mv.push(r2 * Math.cos(phi + twist), y, r2 * Math.sin(phi + twist));
+            ma.push(t, i / NM, r0);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(mv, 3));
+        geo.setAttribute(
+          "aT",
+          new THREE.Float32BufferAttribute(
+            ma.filter((_, i) => i % 3 === 0),
+            1,
+          ),
+        );
+        const mMat = new THREE.ShaderMaterial({
+          uniforms: { uTime: { value: 0 } },
+          vertexShader: `attribute float aT;uniform float uTime;varying float vA;void main(){float pulse=0.5+0.5*sin(aT*6.28+uTime*1.5);float eFade=smoothstep(0.,.15,aT)*smoothstep(1.,.85,aT);vA=eFade*pulse*0.22;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=1.3;}`,
+          fragmentShader: `varying float vA;void main(){if(vA<.003)discard;gl_FragColor=vec4(0.6,0.3,1.0,vA);}`,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        bhGroup.add(new THREE.Points(geo, mMat));
+        window._mMat = mMat;
+      }
+
+      // ── RENDER PIPELINE ───────────────────────────────────────────────────────────
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.75, 0.28, 0.9);
+      composer.addPass(bloom);
+
+      const clock = new THREE.Clock();
+      const allUniforms = [];
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        if (autoRot)
+          orbitQ.premultiply(
+            new THREE.Quaternion().setFromAxisAngle(upAxis, 0.0015),
+          );
+        camDist += (tgtDist - camDist) * 0.09;
+        const cp = getCamPos();
+        camera.position.copy(cp);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld();
+
+        diskUniforms.uCam.value.copy(cp);
+        diskUniforms.uT.value = t;
+        ergoMat.uniforms.uT.value = t;
+        ergoFrontMat.uniforms.uT.value = t;
+        jetMat.uniforms.uTime.value = t;
+        if (window._sheathMat) window._sheathMat.uniforms.uTime.value = t;
+        if (window._stMat) window._stMat.uniforms.uT.value = t;
+        if (window._mMat) window._mMat.uniforms.uTime.value = t;
+
+        // photon sphere uniform update
+        bhGroup.children.forEach((c) => {
+          if (c.material?.uniforms?.uT) c.material.uniforms.uT.value = t;
+        });
+
+        renderer.sortObjects = true;
+        ehMesh.renderOrder = 1;
+        ergoMesh.renderOrder = 2;
+        ergoFront.renderOrder = 2;
+
+        composer.render();
+      }
+      animate();
+    </script>
+  </body>
+</html>

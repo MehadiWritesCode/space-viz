@@ -1,0 +1,1881 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Solar System — Deep Space Explorer</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;800&display=swap");
+
+      :root {
+        --bg: #000005;
+        --panel-bg: rgba(4, 6, 20, 0.92);
+        --border: rgba(80, 120, 200, 0.15);
+        --accent: #3a7fff;
+        --accent2: #ff6b35;
+        --accent3: #7de8e8;
+        --text-dim: #3a4a6a;
+        --text-mid: #6a8aaa;
+        --text-bright: #aaccee;
+        --gold: #ffd060;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: var(--bg);
+        overflow: hidden;
+        font-family: "Space Mono", monospace;
+      }
+      #wrap {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+      }
+      canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+
+      /* ── HUD ─────────────────────────────────────────────── */
+      #hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      /* Title */
+      #title {
+        position: absolute;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 11px;
+        letter-spacing: 5px;
+        color: rgba(255, 255, 255, 0.06);
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      /* Controls hint */
+      #hint {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        font-size: 7.5px;
+        line-height: 2;
+        color: var(--text-dim);
+      }
+      #hint b {
+        color: var(--text-mid);
+      }
+
+      /* Speed controls */
+      #speedctl {
+        position: absolute;
+        bottom: 16px;
+        left: 16px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        pointer-events: all;
+      }
+      #speedctl span {
+        font-size: 7.5px;
+        color: var(--text-dim);
+      }
+
+      /* Bottom center controls */
+      #controls {
+        position: absolute;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        pointer-events: all;
+      }
+      .cb {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(80, 120, 200, 0.18);
+        color: var(--text-mid);
+        padding: 5px 14px;
+        cursor: pointer;
+        font-family: "Space Mono", monospace;
+        font-size: 7.5px;
+        letter-spacing: 1px;
+        border-radius: 2px;
+        transition: all 0.2s;
+      }
+      .cb:hover {
+        color: var(--text-bright);
+        border-color: rgba(80, 120, 200, 0.45);
+      }
+      .cb.active {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      #zd {
+        color: var(--text-dim);
+        font-size: 7.5px;
+        min-width: 46px;
+        text-align: center;
+      }
+
+      /* Sim time */
+      #simtime {
+        position: absolute;
+        bottom: 56px;
+        left: 16px;
+        font-size: 7.5px;
+        color: var(--text-dim);
+        line-height: 2;
+      }
+      #simtime b {
+        color: var(--text-mid);
+      }
+
+      /* Tooltip */
+      #tooltip {
+        position: absolute;
+        background: var(--panel-bg);
+        border: 1px solid var(--border);
+        padding: 12px 16px;
+        font-size: 7.5px;
+        line-height: 2;
+        color: var(--text-mid);
+        pointer-events: none;
+        display: none;
+        min-width: 180px;
+        border-radius: 4px;
+        z-index: 10;
+        box-shadow: 0 0 30px rgba(0, 40, 120, 0.4);
+      }
+      #tooltip .tn {
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        font-size: 11px;
+        color: var(--text-bright);
+        letter-spacing: 2px;
+        margin-bottom: 6px;
+      }
+      #tooltip .tb {
+        color: var(--text-mid);
+      }
+
+      /* ── ZONE INFO PANEL ──────────────────────────────────── */
+      #zonePanel {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: 220px;
+        background: var(--panel-bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        pointer-events: all;
+        overflow: hidden;
+        box-shadow: 0 0 40px rgba(0, 20, 80, 0.5);
+      }
+      #zoneTabs {
+        display: flex;
+        border-bottom: 1px solid var(--border);
+      }
+      .zt {
+        flex: 1;
+        padding: 7px 4px;
+        font-size: 6.5px;
+        letter-spacing: 0.5px;
+        text-align: center;
+        cursor: pointer;
+        color: var(--text-dim);
+        transition: all 0.2s;
+        border: none;
+        background: transparent;
+        font-family: "Space Mono", monospace;
+      }
+      .zt:hover {
+        color: var(--text-mid);
+      }
+      .zt.active {
+        color: var(--accent);
+        border-bottom: 1px solid var(--accent);
+      }
+      #zoneContent {
+        padding: 12px 14px;
+        min-height: 200px;
+      }
+      .zone-title {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 10px;
+        letter-spacing: 3px;
+        margin-bottom: 8px;
+      }
+      .zone-subtitle {
+        font-size: 6.5px;
+        color: var(--text-dim);
+        margin-bottom: 10px;
+        line-height: 1.8;
+      }
+      .fact {
+        margin-bottom: 6px;
+        font-size: 7px;
+        line-height: 1.9;
+        padding-left: 8px;
+        border-left: 1px solid var(--border);
+        color: var(--text-mid);
+      }
+      .fact b {
+        color: var(--text-bright);
+        display: block;
+        font-size: 6.5px;
+        margin-bottom: 1px;
+      }
+      .zone-dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        margin-right: 5px;
+        vertical-align: middle;
+      }
+      .section-head {
+        font-size: 6px;
+        letter-spacing: 2px;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        margin: 10px 0 5px;
+      }
+      .zone-divider {
+        height: 1px;
+        background: var(--border);
+        margin: 8px 0;
+      }
+
+      /* Legend */
+      #legend {
+        position: absolute;
+        bottom: 56px;
+        right: 16px;
+        font-size: 7px;
+        line-height: 2.2;
+        text-align: right;
+        color: var(--text-dim);
+      }
+      .lr {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 5px;
+      }
+      .ld {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      /* Accuracy badge */
+      #accuracy {
+        position: absolute;
+        bottom: 100px;
+        right: 16px;
+        font-size: 6.5px;
+        color: var(--text-dim);
+        text-align: right;
+        line-height: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="wrap">
+      <div id="hud">
+        <div id="title">SOLAR SYSTEM · DEEP SPACE EXPLORER</div>
+
+        <div id="hint">
+          <b>CONTROLS</b><br />
+          drag · rotate<br />
+          scroll · zoom<br />
+          hover · info<br />
+          click · follow
+        </div>
+
+        <!-- Zone info panel -->
+        <div id="zonePanel">
+          <div id="zoneTabs">
+            <button class="zt active" onclick="showZone('asteroid')">
+              ASTEROID
+            </button>
+            <button class="zt" onclick="showZone('kuiper')">KUIPER</button>
+            <button class="zt" onclick="showZone('oort')">OORT</button>
+            <button class="zt" onclick="showZone('compare')">SCALE</button>
+          </div>
+          <div id="zoneContent"></div>
+        </div>
+
+        <div id="tooltip">
+          <div class="tn" id="tn"></div>
+          <div class="tb" id="tb"></div>
+        </div>
+
+        <div id="simtime">
+          <b>SIMULATION</b><br />
+          date: <span id="sd">J2000.0</span><br />
+          speed: <span id="ss">30d/s</span><br />
+          elapsed: <span id="se">0 days</span>
+        </div>
+
+        <div id="legend">
+          <div class="lr">
+            <span style="color: #ffd060">Sol G2V</span>
+            <div
+              class="ld"
+              style="background: #ffd060; box-shadow: 0 0 4px #ffd060"
+            ></div>
+          </div>
+          <div class="lr">
+            <span style="color: #888">Terrestrial</span>
+            <div class="ld" style="background: #888"></div>
+          </div>
+          <div class="lr">
+            <span style="color: #c9a96e">Gas Giant</span>
+            <div class="ld" style="background: #c9a96e"></div>
+          </div>
+          <div class="lr">
+            <span style="color: #7de8e8">Ice Giant</span>
+            <div class="ld" style="background: #7de8e8"></div>
+          </div>
+          <div class="lr">
+            <span style="color: #4a5a3a">Asteroid Belt</span>
+            <div class="ld" style="background: #4a5a3a"></div>
+          </div>
+          <div class="lr">
+            <span style="color: #2a4a6a">Kuiper Belt</span>
+            <div class="ld" style="background: #2a4a6a"></div>
+          </div>
+          <div class="lr">
+            <span style="color: #1a2a3a">Oort Cloud</span>
+            <div class="ld" style="background: #1a2a3a"></div>
+          </div>
+          <div class="lr">
+            <span style="color: #ff6b35">Comets</span>
+            <div class="ld" style="background: #ff6b35"></div>
+          </div>
+        </div>
+
+        <div id="speedctl">
+          <span>speed:</span>
+          <button class="cb" onclick="setSpeed(1, this)">1d/s</button>
+          <button class="cb" onclick="setSpeed(7, this)">7d/s</button>
+          <button class="cb active" onclick="setSpeed(30, this)">30d/s</button>
+          <button class="cb" onclick="setSpeed(365, this)">1yr/s</button>
+          <button class="cb" onclick="setSpeed(3650, this)">10yr/s</button>
+        </div>
+
+        <div id="controls">
+          <button class="cb" onclick="zI()">+ zoom</button>
+          <div id="zd">1.00×</div>
+          <button class="cb" onclick="zO()">zoom −</button>
+          <button class="cb" id="followBtn" onclick="clearFollow()">
+            free cam
+          </button>
+          <button class="cb" onclick="toggleOrbits()">orbits</button>
+          <button class="cb" onclick="toggleOort()">oort</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      "use strict";
+
+      // ── ZONE PANEL DATA ──────────────────────────────────────────────────────────
+      const ZONE_DATA = {
+        asteroid: {
+          color: "#6a8a5a",
+          title: "ASTEROID BELT",
+          sub: "2.2 – 3.2 AU from Sun\nBetween Mars & Jupiter",
+          facts: [
+            { label: "Location", val: "2.2 to 3.2 AU\n(329–479M km from Sun)" },
+            { label: "Total Mass", val: "~4% of Moon's mass\n(~3.0×10²¹ kg)" },
+            {
+              label: "Object Count",
+              val: "1–2 million >1 km\nMillions of smaller rocks",
+            },
+            {
+              label: "Largest Body",
+              val: "Ceres — dwarf planet\n476 km radius, 33% of belt mass",
+            },
+            {
+              label: "Kirkwood Gaps",
+              val: "Orbital resonances with Jupiter\nat 2.06, 2.5, 2.82, 2.96 AU\ncreate empty lanes",
+            },
+            {
+              label: "Trojans",
+              val: "Jupiter L4/L5 Lagrange points\n~7,000+ known Trojans",
+            },
+            {
+              label: "Composition",
+              val: "C-type (carbonaceous) — outer\nS-type (silicate) — inner\nM-type (metallic) — scattered",
+            },
+            {
+              label: "Why a Belt?",
+              val: "Jupiter's gravity prevented\nplanet formation here.\nRemains of protoplanetary disk.",
+            },
+          ],
+        },
+        kuiper: {
+          color: "#3a6a9a",
+          title: "KUIPER BELT",
+          sub: "30 – 50 AU from Sun\nBeyond Neptune's Orbit",
+          facts: [
+            { label: "Location", val: "30 to 50 AU\n(4.5–7.5 billion km)" },
+            {
+              label: "Width",
+              val: "~20 AU thick band\nExtends ~20° above/below ecliptic",
+            },
+            { label: "Total Mass", val: "~10–30 Earth masses\n(estimated)" },
+            {
+              label: "Object Count",
+              val: ">100,000 objects >100 km\n~1 trillion smaller bodies",
+            },
+            {
+              label: "Key Bodies",
+              val: "Pluto (2,376 km) · Eris\nMakemake · Haumea\nAll dwarf planets",
+            },
+            {
+              label: "Composition",
+              val: "Frozen volatiles:\nwater, ammonia, methane ice\n+ rock & dust",
+            },
+            {
+              label: "Source of",
+              val: "Short-period comets\n(period < 200 years)\nEncke, Halley family",
+            },
+            {
+              label: "Discovery",
+              val: "Predicted 1951 by Gerard Kuiper\nFirst KBO found 1992\n(1992 QB1)",
+            },
+            {
+              label: "Structure",
+              val: "Classical Belt: low eccentricity\nScattered Disk: 50–100 AU\nhigh inclination objects",
+            },
+          ],
+        },
+        oort: {
+          color: "#2a4a6a",
+          title: "OORT CLOUD",
+          sub: "2,000 – 100,000 AU\nOuter boundary of Solar System",
+          facts: [
+            {
+              label: "Location",
+              val: "Inner: 2,000–20,000 AU\nOuter: 20,000–100,000 AU\n(~1.6 light-years!)",
+            },
+            {
+              label: "Distance",
+              val: "¼ of the way to\nProxima Centauri\n(nearest star = 4.24 ly)",
+            },
+            {
+              label: "Object Count",
+              val: "Estimated: 1–2 TRILLION\nicy bodies >1 km",
+            },
+            { label: "Total Mass", val: "~5 Earth masses\n(estimated)" },
+            {
+              label: "Composition",
+              val: "Water, CO, CO₂, methane\nammonia — pristine ices\nfrom solar system birth",
+            },
+            {
+              label: "Source of",
+              val: "Long-period comets\n(period > 200 years)\nHale-Bopp: 2,520 yr orbit",
+            },
+            {
+              label: "Why spherical?",
+              val: "Galactic tides + passing stars\ntilt & scatter orbits\nin all directions",
+            },
+            {
+              label: "Hypothesis",
+              val: "Proposed 1950 by Jan Oort\nNever directly observed!\nInferred from comet origins",
+            },
+            {
+              label: "Outer Edge",
+              val: "Solar gravity weakens here\nInterstellar medium begins\nVoyager 1 still only ~163 AU",
+            },
+          ],
+        },
+        compare: {
+          color: "#5a6a8a",
+          title: "SCALE COMPARISON",
+          sub: "How far is everything?",
+          facts: [
+            {
+              label: "1 AU",
+              val: "149,597,871 km\nLight travel: 8 min 20 sec",
+            },
+            { label: "Sun → Earth", val: "1 AU · 8.3 light-minutes" },
+            { label: "Sun → Mars", val: "1.52 AU avg" },
+            { label: "Sun → Jupiter", val: "5.2 AU" },
+            { label: "Sun → Neptune", val: "30 AU · 4.2 light-hours" },
+            { label: "Asteroid Belt", val: "2.2–3.2 AU from Sun" },
+            { label: "Kuiper Belt", val: "30–50 AU (8h–7h light)" },
+            { label: "Scattered Disk", val: "50–100 AU" },
+            {
+              label: "Oort Cloud",
+              val: "2,000–100,000 AU\n(0.03–1.6 light-years)",
+            },
+            {
+              label: "Nearest Star",
+              val: "Proxima Centauri: 4.24 ly\n= 268,000 AU",
+            },
+            {
+              label: "Voyager 1 (2024)",
+              val: "~163 AU — not even\nat Oort Cloud yet!",
+            },
+            {
+              label: "Log Scale Note",
+              val: "This sim uses log scale.\nReal solar system is\n99.99% empty space.",
+            },
+          ],
+        },
+      };
+
+      function showZone(key) {
+        document
+          .querySelectorAll(".zt")
+          .forEach((t) => t.classList.remove("active"));
+        document.querySelectorAll(".zt").forEach((t) => {
+          if (
+            t.textContent.toLowerCase() ===
+              key
+                .substring(0, 6)
+                .toUpperCase()
+                .substring(0, t.textContent.length) ||
+            t.textContent === key.toUpperCase() ||
+            (key === "asteroid" && t.textContent === "ASTEROID") ||
+            (key === "kuiper" && t.textContent === "KUIPER") ||
+            (key === "oort" && t.textContent === "OORT") ||
+            (key === "compare" && t.textContent === "SCALE")
+          ) {
+            t.classList.add("active");
+          }
+        });
+        const z = ZONE_DATA[key];
+        let html = `<div class="zone-title" style="color:${z.color}">${z.title}</div>`;
+        html += `<div class="zone-subtitle">${z.sub.replace(/\n/g, "<br>")}</div>`;
+        html += `<div class="zone-divider"></div>`;
+        z.facts.forEach((f) => {
+          html += `<div class="fact"><b>${f.label}</b>${f.val.replace(/\n/g, "<br>")}</div>`;
+        });
+        document.getElementById("zoneContent").innerHTML = html;
+      }
+      showZone("asteroid");
+
+      // ── ORBITAL ELEMENTS (J2000.0) ───────────────────────────────────────────────
+      const BODIES = [
+        {
+          name: "Mercury",
+          type: "terrestrial",
+          a: 0.3871,
+          e: 0.20563,
+          i: 7.005,
+          node: 48.331,
+          peri: 29.125,
+          M0: 174.796,
+          period: 0.24085,
+          radiusKm: 2439.7,
+          color: 0x9a9a9a,
+          tilt: 0.034,
+          spinDays: 58.646,
+          moons: [],
+          desc: [
+            "dist: 0.387 AU (avg)",
+            "radius: 2,439.7 km",
+            "period: 87.97 days",
+            "eccentricity: 0.206",
+            "tilt: 0.03°",
+            "spin: 58.6 days (3:2 resonance)",
+            "no moons, no atmosphere",
+          ],
+        },
+        {
+          name: "Venus",
+          type: "terrestrial",
+          a: 0.72333,
+          e: 0.00677,
+          i: 3.395,
+          node: 76.68,
+          peri: 54.884,
+          M0: 50.416,
+          period: 0.6152,
+          radiusKm: 6051.8,
+          color: 0xf5deb3,
+          tilt: 177.36,
+          spinDays: -243.025,
+          moons: [],
+          desc: [
+            "dist: 0.723 AU",
+            "radius: 6,051.8 km",
+            "period: 224.7 days",
+            "tilt: 177.36° (upside down!)",
+            "spin: 243 days RETROGRADE",
+            "96.5% CO₂, 465°C surface",
+          ],
+        },
+        {
+          name: "Earth",
+          type: "terrestrial",
+          a: 1.0,
+          e: 0.01671,
+          i: 0.0,
+          node: -11.261,
+          peri: 114.208,
+          M0: 357.517,
+          period: 1.0,
+          radiusKm: 6371.0,
+          color: 0x1e6fa0,
+          tilt: 23.439,
+          spinDays: 0.99727,
+          moons: [
+            {
+              name: "Moon",
+              distKm: 384400,
+              radiusKm: 1737.1,
+              period: 27.32,
+              color: 0x888888,
+            },
+          ],
+          desc: [
+            "dist: 1.000 AU",
+            "radius: 6,371 km",
+            "period: 365.25 days",
+            "eccentricity: 0.017",
+            "tilt: 23.44°",
+            "1 moon: Luna (384,400 km)",
+            "only known life-bearing world",
+          ],
+        },
+        {
+          name: "Mars",
+          type: "terrestrial",
+          a: 1.52366,
+          e: 0.09341,
+          i: 1.85,
+          node: 49.558,
+          peri: 286.502,
+          M0: 19.373,
+          period: 1.88085,
+          radiusKm: 3389.5,
+          color: 0xc1440e,
+          tilt: 25.19,
+          spinDays: 1.02596,
+          moons: [
+            {
+              name: "Phobos",
+              distKm: 9376,
+              radiusKm: 11.3,
+              period: 0.319,
+              color: 0x777777,
+            },
+            {
+              name: "Deimos",
+              distKm: 23458,
+              radiusKm: 6.2,
+              period: 1.262,
+              color: 0x777777,
+            },
+          ],
+          desc: [
+            "dist: 1.524 AU",
+            "radius: 3,389.5 km",
+            "period: 686.97 days",
+            "eccentricity: 0.093",
+            "2 moons: Phobos, Deimos",
+            "thin CO₂ atmosphere",
+          ],
+        },
+        {
+          name: "Jupiter",
+          type: "gas_giant",
+          a: 5.2026,
+          e: 0.04849,
+          i: 1.304,
+          node: 100.492,
+          peri: 273.867,
+          M0: 20.02,
+          period: 11.8618,
+          radiusKm: 71492,
+          color: 0xc88b3a,
+          tilt: 3.13,
+          spinDays: 0.41354,
+          moons: [
+            {
+              name: "Io",
+              distKm: 421800,
+              radiusKm: 1821.6,
+              period: 1.769,
+              color: 0xffcc44,
+            },
+            {
+              name: "Europa",
+              distKm: 671100,
+              radiusKm: 1560.8,
+              period: 3.551,
+              color: 0xaabbcc,
+            },
+            {
+              name: "Ganymede",
+              distKm: 1070400,
+              radiusKm: 2634.1,
+              period: 7.155,
+              color: 0x998877,
+            },
+            {
+              name: "Callisto",
+              distKm: 1882700,
+              radiusKm: 2410.3,
+              period: 16.69,
+              color: 0x665544,
+            },
+          ],
+          desc: [
+            "dist: 5.203 AU",
+            "radius: 71,492 km (11.2× Earth)",
+            "period: 11.86 years",
+            "eccentricity: 0.049",
+            "spin: 9h 55m (fastest planet)",
+            "95 moons, GRS 350+ yr storm",
+          ],
+        },
+        {
+          name: "Saturn",
+          type: "gas_giant",
+          a: 9.53707,
+          e: 0.05551,
+          i: 2.485,
+          node: 113.643,
+          peri: 339.391,
+          M0: 317.02,
+          period: 29.4571,
+          radiusKm: 60268,
+          color: 0xe8d5a3,
+          tilt: 26.73,
+          spinDays: 0.44401,
+          hasRings: true,
+          moons: [
+            {
+              name: "Mimas",
+              distKm: 185539,
+              radiusKm: 198,
+              period: 0.942,
+              color: 0x999999,
+            },
+            {
+              name: "Enceladus",
+              distKm: 238042,
+              radiusKm: 252,
+              period: 1.37,
+              color: 0xddeeee,
+            },
+            {
+              name: "Titan",
+              distKm: 1221870,
+              radiusKm: 2574,
+              period: 15.945,
+              color: 0xddaa44,
+            },
+            {
+              name: "Iapetus",
+              distKm: 3560820,
+              radiusKm: 734,
+              period: 79.33,
+              color: 0x887766,
+            },
+          ],
+          desc: [
+            "dist: 9.537 AU",
+            "radius: 60,268 km",
+            "period: 29.46 years",
+            "146 moons incl. Titan",
+            "ring system with Cassini Division",
+          ],
+        },
+        {
+          name: "Uranus",
+          type: "ice_giant",
+          a: 19.1914,
+          e: 0.0463,
+          i: 0.772,
+          node: 74.006,
+          peri: 96.998,
+          M0: 142.955,
+          period: 84.0107,
+          radiusKm: 25559,
+          color: 0x7de8e8,
+          tilt: 97.77,
+          spinDays: -0.71833,
+          hasRings: true,
+          ringThin: true,
+          moons: [
+            {
+              name: "Miranda",
+              distKm: 129900,
+              radiusKm: 235,
+              period: 1.413,
+              color: 0x999999,
+            },
+            {
+              name: "Titania",
+              distKm: 436300,
+              radiusKm: 788,
+              period: 8.706,
+              color: 0x999988,
+            },
+            {
+              name: "Oberon",
+              distKm: 583500,
+              radiusKm: 761,
+              period: 13.46,
+              color: 0x887766,
+            },
+          ],
+          desc: [
+            "dist: 19.19 AU",
+            "radius: 25,559 km",
+            "period: 84.01 years",
+            "tilt: 97.77° — ROTATES ON SIDE",
+            "spin: retrograde",
+            "27 moons (Shakespeare names)",
+            "ice giant: water/methane/ammonia",
+          ],
+        },
+        {
+          name: "Neptune",
+          type: "ice_giant",
+          a: 30.069,
+          e: 0.00895,
+          i: 1.769,
+          node: 131.784,
+          peri: 276.336,
+          M0: 259.883,
+          period: 164.788,
+          radiusKm: 24622,
+          color: 0x3f54ba,
+          tilt: 28.32,
+          spinDays: 0.67125,
+          moons: [
+            {
+              name: "Triton",
+              distKm: 354759,
+              radiusKm: 1353,
+              period: -5.877,
+              color: 0x99aaaa,
+            },
+            {
+              name: "Nereid",
+              distKm: 5513818,
+              radiusKm: 170,
+              period: 360.14,
+              color: 0x888888,
+            },
+          ],
+          desc: [
+            "dist: 30.07 AU",
+            "radius: 24,622 km",
+            "period: 164.8 years",
+            "Triton orbits RETROGRADE (captured KBO)",
+            "strongest winds: 2,100 km/h",
+          ],
+        },
+        {
+          name: "Pluto",
+          type: "dwarf",
+          a: 39.482,
+          e: 0.2488,
+          i: 17.14,
+          node: 110.299,
+          peri: 113.834,
+          M0: 14.86,
+          period: 247.94,
+          radiusKm: 1188,
+          color: 0x9b8b7a,
+          tilt: 122.53,
+          spinDays: -6.387,
+          moons: [
+            {
+              name: "Charon",
+              distKm: 19591,
+              radiusKm: 606,
+              period: 6.387,
+              color: 0x888888,
+            },
+          ],
+          desc: [
+            "dist: 39.48 AU (avg)",
+            "radius: 1,188 km",
+            "period: 247.9 years",
+            "eccentricity: 0.249",
+            "tilt: 122.5° retrograde",
+            "Charon: binary dwarf system",
+            "KBO — reclassified 2006",
+          ],
+        },
+        {
+          name: "Eris",
+          type: "dwarf",
+          a: 67.668,
+          e: 0.4417,
+          i: 44.04,
+          node: 35.951,
+          peri: 151.639,
+          M0: 205.989,
+          period: 557.3,
+          radiusKm: 1163,
+          color: 0xcccccc,
+          tilt: 78.3,
+          spinDays: 1.08,
+          moons: [
+            {
+              name: "Dysnomia",
+              distKm: 37350,
+              radiusKm: 350,
+              period: 15.79,
+              color: 0x777777,
+            },
+          ],
+          desc: [
+            "dist: 67.7 AU avg (38–97 AU range!)",
+            "radius: 1,163 km",
+            "period: ~557 years",
+            "eccentricity: 0.442",
+            "inclination: 44°",
+            "caused Pluto reclassification 2006",
+          ],
+        },
+        {
+          name: "Ceres",
+          type: "dwarf",
+          a: 2.7691,
+          e: 0.076,
+          i: 10.59,
+          node: 80.305,
+          peri: 73.597,
+          M0: 95.989,
+          period: 4.604,
+          radiusKm: 476,
+          color: 0x777777,
+          tilt: 4.0,
+          spinDays: 0.378,
+          moons: [],
+          desc: [
+            "dist: 2.769 AU",
+            "radius: 476 km",
+            "period: 4.60 years",
+            "largest asteroid belt object (33% of mass)",
+            "dwarf planet since 2006",
+            "possible subsurface ocean",
+          ],
+        },
+        {
+          name: "Makemake",
+          type: "dwarf",
+          a: 45.436,
+          e: 0.1559,
+          i: 28.96,
+          node: 79.382,
+          peri: 294.834,
+          M0: 165.514,
+          period: 305.3,
+          radiusKm: 715,
+          color: 0xcc9966,
+          tilt: 29.0,
+          spinDays: 0.951,
+          moons: [],
+          desc: [
+            "dist: 45.4 AU avg",
+            "radius: ~715 km",
+            "period: ~305 years",
+            "classical Kuiper Belt Object",
+          ],
+        },
+        {
+          name: "Haumea",
+          type: "dwarf",
+          a: 43.218,
+          e: 0.1887,
+          i: 28.19,
+          node: 122.103,
+          peri: 239.041,
+          M0: 218.205,
+          period: 284.1,
+          radiusKm: 780,
+          color: 0xeeddcc,
+          tilt: 126.35,
+          spinDays: 0.1635,
+          moons: [],
+          desc: [
+            "dist: 43.2 AU avg",
+            "radius: ~780 km (elongated!)",
+            "period: 284 years",
+            "spin: 3.9 hours — FASTEST large KBO",
+            "egg-shaped due to rapid rotation",
+          ],
+        },
+      ];
+
+      const COMETS = [
+        {
+          name: "Halley's Comet",
+          a: 17.834,
+          e: 0.96714,
+          i: 162.26,
+          node: 58.42,
+          peri: 111.332,
+          M0: 38.38,
+          period: 75.32,
+          color: 0x88aaff,
+          desc: [
+            "period: 75.32 years",
+            "last perihelion: Feb 1986",
+            "next: ~Jul 2061",
+            "i=162° retrograde orbit",
+            "Source: Oort Cloud / Halley Family",
+          ],
+        },
+        {
+          name: "Comet Encke",
+          a: 2.2177,
+          e: 0.8483,
+          i: 11.78,
+          node: 334.57,
+          peri: 186.55,
+          M0: 175.78,
+          period: 3.302,
+          color: 0xffaa55,
+          desc: [
+            "period: 3.30 years (shortest known)",
+            "Taurid meteor shower source",
+            "perihelion: 0.336 AU",
+            "Source: Jupiter-family (Kuiper Belt)",
+          ],
+        },
+        {
+          name: "Comet Hale-Bopp",
+          a: 186.5,
+          e: 0.9951,
+          i: 89.43,
+          node: 282.47,
+          peri: 130.59,
+          M0: 359.7,
+          period: 2520,
+          color: 0x99ccff,
+          desc: [
+            "period: ~2,520 years",
+            "perihelion: Apr 1997 (0.914 AU)",
+            "visible naked eye 18+ months",
+            "Source: Oort Cloud long-period",
+          ],
+        },
+      ];
+
+      // ── KEPLER SOLVER ────────────────────────────────────────────────────────────
+      function solveKepler(M_deg, e) {
+        let M = (M_deg * Math.PI) / 180;
+        M = ((M % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        let E = e > 0.8 ? Math.PI : M;
+        for (let i = 0; i < 60; i++) {
+          const dE = (M - E + e * Math.sin(E)) / (1 - e * Math.cos(E));
+          E += dE;
+          if (Math.abs(dE) < 1e-12) break;
+        }
+        return E;
+      }
+      function keplerToXYZ(body, days) {
+        const n = 360 / (body.period * 365.25),
+          M = body.M0 + n * days,
+          E = solveKepler(M, body.e);
+        const cosE = Math.cos(E),
+          sinE = Math.sin(E),
+          sqt = Math.sqrt(Math.max(0, 1 - body.e * body.e));
+        const cosV = (cosE - body.e) / (1 - body.e * cosE),
+          sinV = (sqt * sinE) / (1 - body.e * cosE);
+        const nu = Math.atan2(sinV, cosV),
+          r = body.a * (1 - body.e * cosE);
+        const xo = r * Math.cos(nu),
+          yo = r * Math.sin(nu);
+        const ir = (body.i * Math.PI) / 180,
+          Om = (body.node * Math.PI) / 180,
+          w = (body.peri * Math.PI) / 180;
+        const cO = Math.cos(Om),
+          sO = Math.sin(Om),
+          ci = Math.cos(ir),
+          si = Math.sin(ir),
+          cw = Math.cos(w),
+          sw = Math.sin(w);
+        const X =
+          (cO * cw - sO * sw * ci) * xo + (-cO * sw - sO * cw * ci) * yo;
+        const Y =
+          (sO * cw + cO * sw * ci) * xo + (-sO * sw + cO * cw * ci) * yo;
+        const Z = sw * si * xo + cw * si * yo;
+        return { x: X, y: Z, z: -Y };
+      }
+
+      // ── SCALE ────────────────────────────────────────────────────────────────────
+      const DS = 22,
+        SS = 1.2,
+        MIN_S = 0.08,
+        SUN_R = 1.6;
+      function auToDisp(au) {
+        return Math.log10(au * 8 + 1) * DS;
+      }
+      function auToDispVec(p) {
+        const r = Math.sqrt(p.x ** 2 + p.y ** 2 + p.z ** 2);
+        if (r < 1e-6) return { x: 0, y: 0, z: 0 };
+        const s = auToDisp(r) / r;
+        return { x: p.x * s, y: p.y * s, z: p.z * s };
+      }
+      function kmToDisp(km) {
+        return Math.max(MIN_S, Math.log10(km / 400 + 1) * SS);
+      }
+
+      // ── THREE.JS SETUP ───────────────────────────────────────────────────────────
+      const wrap = document.getElementById("wrap");
+      let W = wrap.clientWidth,
+        H = wrap.clientHeight;
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(W, H);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x000005, 1);
+      wrap.insertBefore(renderer.domElement, wrap.firstChild);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, W / H, 0.001, 8000);
+      window.addEventListener("resize", () => {
+        W = wrap.clientWidth;
+        H = wrap.clientHeight;
+        renderer.setSize(W, H);
+        camera.aspect = W / H;
+        camera.updateProjectionMatrix();
+      });
+
+      scene.add(new THREE.AmbientLight(0x111122, 1.2));
+      const sunLight = new THREE.PointLight(0xfff5e0, 5.0, 1000);
+      scene.add(sunLight);
+
+      // ── STARS ────────────────────────────────────────────────────────────────────
+      {
+        const N = 35000,
+          p = new Float32Array(N * 3),
+          c = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) {
+          const r = 400 + Math.random() * 2500,
+            t = Math.random() * Math.PI * 2,
+            ph = Math.acos(2 * Math.random() - 1);
+          p[i * 3] = r * Math.sin(ph) * Math.cos(t);
+          p[i * 3 + 1] = r * Math.cos(ph) * 0.18;
+          p[i * 3 + 2] = r * Math.sin(ph) * Math.sin(t);
+          const br = 0.2 + Math.random() * 0.8,
+            sc = Math.random();
+          if (sc < 0.4) {
+            c[i * 3] = 0.55 * br;
+            c[i * 3 + 1] = 0.7 * br;
+            c[i * 3 + 2] = br;
+          } else if (sc < 0.75) {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.85 * br;
+            c[i * 3 + 2] = 0.6 * br;
+          } else {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.35 * br;
+            c[i * 3 + 2] = 0.15 * br;
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+        scene.add(
+          new THREE.Points(
+            g,
+            new THREE.PointsMaterial({
+              size: 0.14,
+              vertexColors: true,
+              sizeAttenuation: true,
+            }),
+          ),
+        );
+      }
+
+      // ── SUN ───────────────────────────────────────────────────────────────────────
+      const sunMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(SUN_R, 48, 48),
+        new THREE.MeshBasicMaterial({ color: 0xffd060 }),
+      );
+      sunMesh.userData.name = "Sol";
+      scene.add(sunMesh);
+      const sunGlowMats = [];
+      [
+        [SUN_R * 1.6, 0.55, 0xffaa20],
+        [SUN_R * 2.6, 0.28, 0xff8800],
+        [SUN_R * 4.2, 0.12, 0xff6600],
+      ].forEach(([r, op, col]) => {
+        const m = new THREE.ShaderMaterial({
+          uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(col) } },
+          vertexShader: `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+          fragmentShader: `uniform float uT;uniform vec3 uC;varying vec3 vN;void main(){float rim=pow(1.-abs(dot(vN,vec3(0,0,1))),3.);float p=0.85+0.15*sin(uT*0.7);gl_FragColor=vec4(uC,rim*${op.toFixed(2)}*p);}`,
+          transparent: true,
+          side: THREE.BackSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        scene.add(new THREE.Mesh(new THREE.SphereGeometry(r, 32, 32), m));
+        sunGlowMats.push(m);
+      });
+
+      // ── ORBIT LINES ───────────────────────────────────────────────────────────────
+      const orbitLines = [];
+      let showOrbits = true;
+      function buildOrbitLine(body) {
+        const pts = [];
+        for (let i = 0; i <= 360; i++) {
+          const E = (i / 360) * Math.PI * 2,
+            cosE = Math.cos(E),
+            sinE = Math.sin(E);
+          const sqt = Math.sqrt(Math.max(0, 1 - body.e * body.e));
+          const cosV = (cosE - body.e) / (1 - body.e * cosE),
+            sinV = (sqt * sinE) / (1 - body.e * cosE);
+          const nu = Math.atan2(sinV, cosV),
+            r = body.a * (1 - body.e * cosE);
+          const xo = r * Math.cos(nu),
+            yo = r * Math.sin(nu);
+          const ir = (body.i * Math.PI) / 180,
+            Om = (body.node * Math.PI) / 180,
+            w = (body.peri * Math.PI) / 180;
+          const cO = Math.cos(Om),
+            sO = Math.sin(Om),
+            ci = Math.cos(ir),
+            si = Math.sin(ir),
+            cw = Math.cos(w),
+            sw = Math.sin(w);
+          const X =
+            (cO * cw - sO * sw * ci) * xo + (-cO * sw - sO * cw * ci) * yo;
+          const Y =
+            (sO * cw + cO * sw * ci) * xo + (-sO * sw + cO * cw * ci) * yo;
+          const Z = sw * si * xo + cw * si * yo;
+          const d = auToDispVec({ x: X, y: Z, z: -Y });
+          pts.push(new THREE.Vector3(d.x, d.y, d.z));
+        }
+        const isDwarf = body.type === "dwarf";
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({
+            color: isDwarf ? 0x161616 : 0x1a1a2e,
+            transparent: true,
+            opacity: isDwarf ? 0.04 : 0.1,
+            depthWrite: false,
+          }),
+        );
+        scene.add(line);
+        orbitLines.push(line);
+      }
+      BODIES.forEach((b) => buildOrbitLine(b));
+      COMETS.forEach((b) => buildOrbitLine(b));
+
+      // ── ASTEROID BELT with Kirkwood Gaps + Labels ─────────────────────────────────
+      {
+        const GAPS = [2.06, 2.5, 2.82, 2.96, 3.27],
+          GW = 0.04;
+        const pts = [];
+        let attempts = 0;
+        while (pts.length < 4000 && attempts < 80000) {
+          attempts++;
+          const au = 2.06 + Math.random() * 1.25;
+          if (GAPS.some((g) => Math.abs(au - g) < GW)) continue;
+          const theta = Math.random() * Math.PI * 2;
+          const r = auToDisp(au * (1 + Math.random() * 0.07 * Math.cos(theta)));
+          const incl = (Math.random() - 0.5) * 0.3;
+          pts.push(
+            r * Math.cos(theta) * Math.cos(incl),
+            r * Math.sin(incl),
+            r * Math.sin(theta) * Math.cos(incl),
+          );
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute(
+          "position",
+          new THREE.BufferAttribute(new Float32Array(pts), 3),
+        );
+        scene.add(
+          new THREE.Points(
+            g,
+            new THREE.PointsMaterial({
+              size: 0.13,
+              color: 0x3a5030,
+              sizeAttenuation: true,
+              transparent: true,
+              opacity: 0.7,
+            }),
+          ),
+        );
+      }
+
+      // ── JUPITER TROJANS (L4/L5) ───────────────────────────────────────────────────
+      {
+        const pts = [];
+        for (let i = 0; i < 600; i++) {
+          const isL4 = i < 300;
+          const base = ((isL4 ? 60 : -60) * Math.PI) / 180;
+          const angle =
+            base + (Math.random() - 0.5) * 0.7 + (110 * Math.PI) / 180;
+          const r = auToDisp(5.2 * (0.9 + Math.random() * 0.2));
+          const incl = (Math.random() - 0.5) * 0.35;
+          pts.push(
+            Math.cos(angle) * r * Math.cos(incl),
+            r * Math.sin(incl),
+            Math.sin(angle) * r * Math.cos(incl),
+          );
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute(
+          "position",
+          new THREE.BufferAttribute(new Float32Array(pts), 3),
+        );
+        scene.add(
+          new THREE.Points(
+            g,
+            new THREE.PointsMaterial({
+              size: 0.12,
+              color: 0x182808,
+              sizeAttenuation: true,
+              transparent: true,
+              opacity: 0.5,
+            }),
+          ),
+        );
+      }
+
+      // ── KUIPER BELT (30–50 AU) — Enhanced ─────────────────────────────────────────
+      {
+        const pts = [];
+        for (let i = 0; i < 3500; i++) {
+          const au = 30 + Math.random() * 20,
+            r = auToDisp(au);
+          const t = Math.random() * Math.PI * 2,
+            incl = (Math.random() - 0.5) * 0.55;
+          // Slight density variation — classical vs scattered
+          const denseR = r * (0.97 + Math.random() * 0.06);
+          pts.push(
+            Math.cos(t) * denseR * Math.cos(incl),
+            denseR * Math.sin(incl),
+            Math.sin(t) * denseR * Math.cos(incl),
+          );
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute(
+          "position",
+          new THREE.BufferAttribute(new Float32Array(pts), 3),
+        );
+        scene.add(
+          new THREE.Points(
+            g,
+            new THREE.PointsMaterial({
+              size: 0.22,
+              color: 0x1a3a5a,
+              sizeAttenuation: true,
+              transparent: true,
+              opacity: 0.65,
+            }),
+          ),
+        );
+      }
+
+      // ── SCATTERED DISK (50–100 AU) ─────────────────────────────────────────────────
+      {
+        const pts = [];
+        for (let i = 0; i < 1000; i++) {
+          const au = 50 + Math.random() * 50,
+            r = auToDisp(au);
+          const t = Math.random() * Math.PI * 2,
+            incl = (Math.random() - 0.5) * 1.1;
+          pts.push(
+            Math.cos(t) * r * Math.cos(incl),
+            r * Math.sin(incl),
+            Math.sin(t) * r * Math.cos(incl),
+          );
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute(
+          "position",
+          new THREE.BufferAttribute(new Float32Array(pts), 3),
+        );
+        scene.add(
+          new THREE.Points(
+            g,
+            new THREE.PointsMaterial({
+              size: 0.18,
+              color: 0x0d1a1a,
+              sizeAttenuation: true,
+              transparent: true,
+              opacity: 0.45,
+            }),
+          ),
+        );
+      }
+
+      // ── OORT CLOUD — Spherical shell (represented, not to scale) ─────────────────
+      // Shown as a very faint outer haze (inner Oort ~2000 AU compressed via log)
+      let oortObj = null;
+      {
+        const pts = [];
+        // Inner Oort (torus-like): 2000–20000 AU — still disk-like
+        for (let i = 0; i < 600; i++) {
+          const au = 2000 + Math.random() * 18000,
+            r = auToDisp(au);
+          const t = Math.random() * Math.PI * 2,
+            incl = (Math.random() - 0.5) * 2.0;
+          pts.push(
+            Math.cos(t) * r * Math.cos(incl),
+            r * Math.sin(incl) * 0.5,
+            Math.sin(t) * r * Math.cos(incl),
+          );
+        }
+        // Outer Oort (spherical): 20000–100000 AU
+        for (let i = 0; i < 1200; i++) {
+          const au = 20000 + Math.random() * 80000,
+            r = auToDisp(au);
+          const t = Math.random() * Math.PI * 2,
+            ph = Math.acos(2 * Math.random() - 1);
+          pts.push(
+            r * Math.sin(ph) * Math.cos(t),
+            r * Math.cos(ph),
+            r * Math.sin(ph) * Math.sin(t),
+          );
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute(
+          "position",
+          new THREE.BufferAttribute(new Float32Array(pts), 3),
+        );
+        oortObj = new THREE.Points(
+          g,
+          new THREE.PointsMaterial({
+            size: 0.55,
+            color: 0x0a1828,
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: 0.35,
+          }),
+        );
+        oortObj.visible = false; // off by default — toggle with button
+        scene.add(oortObj);
+      }
+
+      let showOort = false;
+      function toggleOort() {
+        showOort = !showOort;
+        oortObj.visible = showOort;
+        if (showOort) {
+          targetDist = Math.min(400, 380);
+          document.getElementById("zd").textContent =
+            (88 / targetDist).toFixed(2) + "×";
+        }
+      }
+
+      // ── PLANET MESHES ─────────────────────────────────────────────────────────────
+      const planetObjs = [];
+      BODIES.forEach((body) => {
+        const size = kmToDisp(body.radiusKm);
+        let mat;
+        if (body.type === "gas_giant") {
+          const isJup = body.name === "Jupiter";
+          mat = new THREE.ShaderMaterial({
+            uniforms: {
+              uT: { value: 0 },
+              uC: { value: new THREE.Color(body.color) },
+            },
+            vertexShader: `varying vec2 vUV;varying vec3 vN;void main(){vUV=uv;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+            fragmentShader: `uniform float uT;uniform vec3 uC;varying vec2 vUV;varying vec3 vN;
+      float h(float n){return fract(sin(n)*43758.5453);}
+      float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i.x+i.y*57.),h(i.x+1.+i.y*57.),f.x),mix(h(i.x+(i.y+1.)*57.),h(i.x+1.+(i.y+1.)*57.),f.x),f.y);}
+      void main(){
+        float lat=vUV.y;float bands=sin(lat*${isJup ? "22" : "14"}.+uT*0.25+ns(vec2(vUV.x*4.,uT*.05))*1.5)*0.12;
+        vec3 col=uC*(0.88+bands);
+        ${isJup ? "float grs=exp(-pow((vUV.x-.72)*14.,2.)-pow((vUV.y-.40)*20.,2.));col=mix(col,vec3(0.65,0.22,0.08),grs*0.65);" : ""}
+        float rim=pow(max(0.,dot(vN,vec3(0,0,1))),0.4)*0.35+0.65;
+        gl_FragColor=vec4(col*rim,1.);
+      }`,
+          });
+        } else {
+          mat = new THREE.MeshLambertMaterial({ color: body.color });
+        }
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(size, 32, 32),
+          mat,
+        );
+        mesh.rotation.z = (body.tilt * Math.PI) / 180;
+        mesh.userData.name = body.name;
+        scene.add(mesh);
+
+        if (body.hasRings && !body.ringThin) {
+          const rIn = size * 1.52,
+            rOut = size * 2.27;
+          const rg = new THREE.RingGeometry(rIn, rOut, 128);
+          rg.rotateX(Math.PI / 2);
+          mesh.add(
+            new THREE.Mesh(
+              rg,
+              new THREE.ShaderMaterial({
+                vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+                fragmentShader: `varying vec2 vU;void main(){float r=vU.x;float cR=smoothstep(0.,0.15,r)*smoothstep(0.28,0.18,r)*0.3;float bR=smoothstep(0.18,0.24,r)*smoothstep(0.49,0.42,r)*0.75;float cas=1.-smoothstep(0.49,0.525,r)*smoothstep(0.575,0.545,r);float aR=smoothstep(0.525,0.56,r)*smoothstep(0.92,0.82,r)*0.55;float op=(cR+bR+aR)*cas;vec3 col=mix(vec3(0.55,0.48,0.32),vec3(0.80,0.70,0.52),r);gl_FragColor=vec4(col,op*0.88);}`,
+                transparent: true,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+              }),
+            ),
+          );
+        }
+        if (body.hasRings && body.ringThin) {
+          const rg = new THREE.RingGeometry(size * 1.7, size * 2.0, 64);
+          rg.rotateX(Math.PI / 2);
+          mesh.add(
+            new THREE.Mesh(
+              rg,
+              new THREE.MeshBasicMaterial({
+                color: 0x334455,
+                transparent: true,
+                opacity: 0.2,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+              }),
+            ),
+          );
+        }
+
+        // Planet glow
+        mesh.add(
+          new THREE.Mesh(
+            new THREE.SphereGeometry(size * 2, 16, 16),
+            new THREE.ShaderMaterial({
+              uniforms: {
+                uC: { value: new THREE.Color(body.color).multiplyScalar(0.45) },
+              },
+              vertexShader: `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+              fragmentShader: `uniform vec3 uC;varying vec3 vN;void main(){float r=pow(1.-abs(dot(vN,vec3(0,0,1))),4.);gl_FragColor=vec4(uC,r*0.35);}`,
+              transparent: true,
+              side: THREE.BackSide,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            }),
+          ),
+        );
+
+        const moonObjs = [];
+        (body.moons || []).forEach((moon) => {
+          const ms = Math.max(MIN_S * 0.5, kmToDisp(moon.radiusKm) * 0.65);
+          const mm = new THREE.Mesh(
+            new THREE.SphereGeometry(ms, 12, 12),
+            new THREE.MeshLambertMaterial({ color: moon.color || 0x888888 }),
+          );
+          mm.userData.name = moon.name;
+          scene.add(mm);
+          moonObjs.push({
+            mesh: mm,
+            data: moon,
+            angle: Math.random() * Math.PI * 2,
+          });
+        });
+        planetObjs.push({
+          body,
+          mesh,
+          moonObjs,
+          spinAngle: Math.random() * Math.PI * 2,
+          gasUniforms:
+            body.type === "gas_giant" && mat.uniforms ? mat.uniforms : null,
+        });
+      });
+
+      // Comets
+      const cometObjs = COMETS.map((c) => {
+        const m = new THREE.Mesh(
+          new THREE.SphereGeometry(0.07, 8, 8),
+          new THREE.MeshBasicMaterial({ color: c.color }),
+        );
+        m.userData.name = c.name;
+        scene.add(m);
+        return { data: c, mesh: m };
+      });
+
+      // ── CAMERA ────────────────────────────────────────────────────────────────────
+      let camTheta = 0.4,
+        camPhi = 1.1,
+        camDist = 88,
+        targetDist = 88;
+      let isDrag = false,
+        lX = 0,
+        lY = 0,
+        autoSpin = true,
+        followTarget = null;
+
+      function updateCam() {
+        const fx = followTarget ? followTarget.position.x : 0;
+        const fy = followTarget ? followTarget.position.y : 0;
+        const fz = followTarget ? followTarget.position.z : 0;
+        camera.position.set(
+          fx + camDist * Math.sin(camPhi) * Math.sin(camTheta),
+          fy + camDist * Math.cos(camPhi),
+          fz + camDist * Math.sin(camPhi) * Math.cos(camTheta),
+        );
+        camera.lookAt(fx, fy, fz);
+      }
+
+      wrap.addEventListener("mousedown", (e) => {
+        isDrag = true;
+        autoSpin = false;
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      window.addEventListener("mouseup", () => (isDrag = false));
+      window.addEventListener("mousemove", (e) => {
+        if (!isDrag) return;
+        camTheta -= (e.clientX - lX) * 0.005;
+        camPhi -= (e.clientY - lY) * 0.005;
+        camPhi = Math.max(0.04, Math.min(Math.PI - 0.04, camPhi));
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      wrap.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          targetDist *= e.deltaY > 0 ? 1.12 : 0.89;
+          targetDist = Math.max(1, Math.min(400, targetDist));
+          document.getElementById("zd").textContent =
+            (88 / targetDist).toFixed(2) + "×";
+        },
+        { passive: false },
+      );
+
+      // Touch
+      let lTD = 0;
+      wrap.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 1) {
+            isDrag = true;
+            autoSpin = false;
+            lX = e.touches[0].clientX;
+            lY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2)
+            lTD = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+        },
+        { passive: true },
+      );
+      wrap.addEventListener("touchend", () => (isDrag = false), {
+        passive: true,
+      });
+      wrap.addEventListener(
+        "touchmove",
+        (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1 && isDrag) {
+            camTheta -= (e.touches[0].clientX - lX) * 0.005;
+            camPhi -= (e.touches[0].clientY - lY) * 0.005;
+            camPhi = Math.max(0.04, Math.min(Math.PI - 0.04, camPhi));
+            lX = e.touches[0].clientX;
+            lY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+            targetDist *= lTD / d;
+            targetDist = Math.max(1, Math.min(400, targetDist));
+            lTD = d;
+          }
+        },
+        { passive: false },
+      );
+
+      function zI() {
+        targetDist = Math.max(1, targetDist * 0.6);
+        document.getElementById("zd").textContent =
+          (88 / targetDist).toFixed(2) + "×";
+      }
+      function zO() {
+        targetDist = Math.min(400, targetDist * 1.6);
+        document.getElementById("zd").textContent =
+          (88 / targetDist).toFixed(2) + "×";
+      }
+      function clearFollow() {
+        followTarget = null;
+        document.getElementById("followBtn").textContent = "free cam";
+      }
+      function toggleOrbits() {
+        showOrbits = !showOrbits;
+        orbitLines.forEach((l) => (l.visible = showOrbits));
+      }
+      function setSpeed(v, btn) {
+        simSpeed = v;
+        document.getElementById("ss").textContent =
+          v >= 365 ? (v / 365).toFixed(0) + "yr/s" : v + "d/s";
+        document
+          .querySelectorAll("#speedctl .cb")
+          .forEach((b) => b.classList.remove("active"));
+        if (btn) btn.classList.add("active");
+      }
+
+      // Click to follow
+      wrap.addEventListener("click", (e) => {
+        if (Math.abs(e.clientX - lX) > 3 || Math.abs(e.clientY - lY) > 3)
+          return;
+        const rect = wrap.getBoundingClientRect();
+        const mv = new THREE.Vector2(
+          ((e.clientX - rect.left) / W) * 2 - 1,
+          -((e.clientY - rect.top) / H) * 2 + 1,
+        );
+        const rc = new THREE.Raycaster();
+        rc.setFromCamera(mv, camera);
+        const meshes = planetObjs
+          .map((p) => p.mesh)
+          .concat(
+            cometObjs.map((c) => c.mesh),
+            [sunMesh],
+          );
+        const hits = rc.intersectObjects(meshes, false);
+        if (hits.length > 0) {
+          followTarget = hits[0].object;
+          document.getElementById("followBtn").textContent =
+            "→ " + (hits[0].object.userData.name || "?");
+        }
+      });
+
+      // ── TOOLTIP ───────────────────────────────────────────────────────────────────
+      const tooltip = document.getElementById("tooltip");
+      const rcH = new THREE.Raycaster(),
+        mH = new THREE.Vector2();
+      wrap.addEventListener("mousemove", (e) => {
+        const rect = wrap.getBoundingClientRect();
+        mH.x = ((e.clientX - rect.left) / W) * 2 - 1;
+        mH.y = -((e.clientY - rect.top) / H) * 2 + 1;
+        rcH.setFromCamera(mH, camera);
+        const meshes = planetObjs
+          .map((p) => p.mesh)
+          .concat(
+            cometObjs.map((c) => c.mesh),
+            [sunMesh],
+          );
+        const hits = rcH.intersectObjects(meshes, false);
+        if (hits.length) {
+          const m = hits[0].object;
+          const po = planetObjs.find((p) => p.mesh === m);
+          const co = cometObjs.find((c) => c.mesh === m);
+          tooltip.style.display = "block";
+          tooltip.style.left = e.clientX - rect.left + 15 + "px";
+          tooltip.style.top = e.clientY - rect.top - 20 + "px";
+          if (po) {
+            document.getElementById("tn").textContent = po.body.name;
+            document.getElementById("tb").innerHTML = po.body.desc.join("<br>");
+          } else if (co) {
+            document.getElementById("tn").textContent = co.data.name;
+            document.getElementById("tb").innerHTML = co.data.desc.join("<br>");
+          } else {
+            document.getElementById("tn").textContent = "Sol";
+            document.getElementById("tb").innerHTML =
+              "type: G2V main sequence<br>radius: 696,000 km (109× Earth)<br>mass: 1.989×10³⁰ kg<br>luminosity: 3.828×10²⁶ W<br>age: 4.603 Gyr<br>surface: 5,778 K<br>core: 15,700,000 K";
+          }
+        } else {
+          tooltip.style.display = "none";
+        }
+      });
+
+      // ── SIMULATION LOOP ───────────────────────────────────────────────────────────
+      let simSpeed = 30,
+        simDays = 0;
+      const clock = new THREE.Clock();
+      const J2000 = new Date(2000, 0, 1, 12, 0, 0);
+      function daysToStr(d) {
+        const dt = new Date(J2000.getTime() + d * 86400000);
+        return (
+          dt.getFullYear() +
+          "-" +
+          (dt.getMonth() + 1).toString().padStart(2, "0") +
+          "-" +
+          dt.getDate().toString().padStart(2, "0")
+        );
+      }
+
+      let hudTimer = 0;
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        simDays += simSpeed * dt;
+        if (autoSpin) camTheta += 0.00025;
+
+        planetObjs.forEach((po) => {
+          const pos = keplerToXYZ(po.body, simDays);
+          const d = auToDispVec(pos);
+          po.mesh.position.set(d.x, d.y, d.z);
+          const spinDir = po.body.spinDays < 0 ? -1 : 1;
+          po.spinAngle +=
+            ((((2 * Math.PI) / Math.abs(po.body.spinDays)) * dt * simSpeed) /
+              86400) *
+            spinDir *
+            86400;
+          po.mesh.rotation.y = po.spinAngle;
+          if (po.gasUniforms) po.gasUniforms.uT.value = simDays * 0.001;
+          po.moonObjs.forEach((mo) => {
+            const mpd = Math.abs(mo.data.period),
+              dir = mo.data.period < 0 ? -1 : 1;
+            mo.angle +=
+              ((((2 * Math.PI) / mpd) * dt * simSpeed) / 86400) * dir * 86400;
+            const ps = kmToDisp(po.body.radiusKm);
+            const md = Math.max(
+              ps * 1.8,
+              Math.min(
+                ps * 14,
+                ps * (mo.data.distKm / po.body.radiusKm) * 0.055,
+              ),
+            );
+            mo.mesh.position.set(
+              d.x + Math.cos(mo.angle) * md,
+              d.y + Math.sin(mo.angle) * md * 0.25,
+              d.z + Math.sin(mo.angle) * md * 0.97,
+            );
+          });
+        });
+
+        cometObjs.forEach((co) => {
+          const pos = keplerToXYZ(co.data, simDays);
+          const d = auToDispVec(pos);
+          co.mesh.position.set(d.x, d.y, d.z);
+        });
+
+        sunGlowMats.forEach((m) => (m.uniforms.uT.value = simDays * 0.001));
+
+        hudTimer += dt;
+        if (hudTimer > 0.5) {
+          hudTimer = 0;
+          document.getElementById("sd").textContent = daysToStr(simDays);
+          document.getElementById("se").textContent =
+            Math.floor(simDays).toLocaleString() + " days";
+        }
+
+        camDist += (targetDist - camDist) * 0.09;
+        updateCam();
+        renderer.render(scene, camera);
+      }
+
+      updateCam();
+      animate();
+    </script>
+  </body>
+</html>
