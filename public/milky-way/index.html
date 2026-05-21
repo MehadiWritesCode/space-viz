@@ -1,0 +1,1829 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Milky Way — Visual Explorer</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        font-family: "Courier New", monospace;
+      }
+      #wrap {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+      }
+      canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: block;
+      }
+      #topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent);
+        pointer-events: none;
+      }
+      #legend {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .lbl {
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .ldot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      #metrics {
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      #metrics p {
+        font-size: 8px;
+        color: #555;
+        letter-spacing: 1px;
+      }
+      #metrics span {
+        color: #ccc;
+      }
+      #btm {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.95), transparent);
+        pointer-events: all;
+      }
+      #panel {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-top: 1px solid #1a1a1a;
+      }
+      .pc {
+        padding: 8px 10px;
+        border-right: 1px solid #111;
+      }
+      .pc:last-child {
+        border-right: none;
+      }
+      .pt {
+        font-size: 7px;
+        color: #555;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 3px;
+      }
+      .pv {
+        font-size: 9px;
+        color: #fff;
+        margin-bottom: 2px;
+      }
+      .pd {
+        font-size: 7px;
+        color: #3a3a3a;
+        line-height: 1.6;
+      }
+      #zrow {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        align-items: center;
+        padding: 6px 0 9px;
+      }
+      .zbtn {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid #2a2a2a;
+        color: #aaa;
+        padding: 4px 16px;
+        cursor: pointer;
+        font-family: "Courier New", monospace;
+        font-size: 7px;
+        letter-spacing: 1px;
+        border-radius: 2px;
+      }
+      .zbtn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: #555;
+      }
+      #zv {
+        color: #666;
+        font-size: 7px;
+        min-width: 36px;
+        text-align: center;
+      }
+      #hint {
+        position: absolute;
+        top: 50%;
+        right: 16px;
+        transform: translateY(-50%);
+        text-align: right;
+        pointer-events: none;
+      }
+      #hint p {
+        font-size: 7px;
+        color: #2a2a2a;
+        letter-spacing: 1px;
+        margin-bottom: 2px;
+      }
+      #hoverCard {
+        position: absolute;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+        z-index: 100;
+        min-width: 220px;
+        max-width: 280px;
+      }
+      #hoverCard.visible {
+        opacity: 1;
+      }
+      .hc-inner {
+        background: rgba(2, 2, 14, 0.97);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 4px;
+        padding: 12px 15px;
+      }
+      .hc-title {
+        font-size: 10px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #fff;
+        margin-bottom: 3px;
+      }
+      .hc-sub {
+        font-size: 8px;
+        color: #ff9944;
+        letter-spacing: 1px;
+        margin-bottom: 7px;
+      }
+      .hc-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 2px;
+      }
+      .hc-key {
+        font-size: 7px;
+        color: #444;
+        letter-spacing: 1px;
+      }
+      .hc-val {
+        font-size: 7px;
+        color: #bbb;
+        letter-spacing: 1px;
+        text-align: right;
+      }
+      .hc-desc {
+        font-size: 7px;
+        color: #444;
+        line-height: 1.7;
+        margin-top: 6px;
+        border-top: 1px solid #151515;
+        padding-top: 5px;
+      }
+      .hc-wiki {
+        display: inline-block;
+        margin-top: 6px;
+        font-size: 7px;
+        color: #4488ff;
+        letter-spacing: 1px;
+        text-decoration: none;
+        pointer-events: all;
+        cursor: pointer;
+      }
+      .hc-wiki:hover {
+        color: #88aaff;
+      }
+      /* arm labels */
+      .arm-label {
+        position: absolute;
+        pointer-events: none;
+        font-size: 8px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: rgba(170, 200, 255, 0.55);
+        white-space: nowrap;
+      }
+      /* solar system marker */
+      #ssMarker {
+        position: absolute;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      #ssMarker .ss-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #ffee88;
+        box-shadow: 0 0 6px #ffee88;
+      }
+      #ssMarker .ss-lbl {
+        font-size: 7px;
+        color: #ffee88;
+        letter-spacing: 1px;
+        white-space: nowrap;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="wrap">
+      <div id="topbar">
+        <div id="legend">
+          <div class="lbl">
+            <div class="ldot" style="background: #ff6600"></div>
+            <span style="color: #ff7733">Sgr A* — Accretion Disk</span>
+          </div>
+          <div class="lbl">
+            <div class="ldot" style="background: #ffe0a0"></div>
+            <span style="color: #ffe0a0">Bulge — Old K/M Giants</span>
+          </div>
+          <div class="lbl">
+            <div class="ldot" style="background: #aaccff"></div>
+            <span style="color: #aaccff">Spiral Arms — Young OB Stars</span>
+          </div>
+          <div class="lbl">
+            <div class="ldot" style="background: #ff3355"></div>
+            <span style="color: #ff5577">HII Regions — H-alpha</span>
+          </div>
+          <div class="lbl">
+            <div class="ldot" style="background: #aa44ff"></div>
+            <span style="color: #bb66ff">Nebulae — Gas Clouds</span>
+          </div>
+          <div class="lbl">
+            <div class="ldot" style="background: #00ffaa"></div>
+            <span style="color: #00ffaa">Globular Clusters</span>
+          </div>
+          <div class="lbl">
+            <div class="ldot" style="background: #ffee88"></div>
+            <span style="color: #ffee88">☀ Solar System (You Are Here)</span>
+          </div>
+          <div class="lbl">
+            <div class="ldot" style="background: #223366"></div>
+            <span style="color: #3355aa">Dark Matter Halo</span>
+          </div>
+        </div>
+        <div id="metrics">
+          <p>type <span>SBbc Barred Spiral</span></p>
+          <p>center <span>Sgr A* — 4×10⁶ M☉</span></p>
+          <p>diameter <span>~100,000 ly (~30.7 kpc)</span></p>
+          <p>bar length <span>~27,000 ly (~8.3 kpc)</span></p>
+          <p>Sun distance <span>~26,000 ly from center</span></p>
+          <p>rotation <span>v_c ≈ 220 km/s flat</span></p>
+          <p>stars <span>~200–400 billion</span></p>
+          <p>age <span>~13.6 Gyr</span></p>
+        </div>
+      </div>
+      <div id="hint">
+        <p>drag → orbit</p>
+        <p>scroll → zoom</p>
+        <p>hover → inspect</p>
+      </div>
+
+      <!-- Spiral arm labels (positioned by JS) -->
+      <div id="lbl-perseus" class="arm-label">Perseus Arm</div>
+      <div id="lbl-norma" class="arm-label">Norma Arm</div>
+      <div id="lbl-sagittarius" class="arm-label">Sagittarius Arm</div>
+      <div
+        id="lbl-orion"
+        class="arm-label"
+        style="color: rgba(255, 240, 160, 0.7)"
+      >
+        Orion Spur ☀
+      </div>
+
+      <!-- Solar system marker -->
+      <div id="ssMarker">
+        <div class="ss-dot"></div>
+        <div class="ss-lbl">☀ You Are Here</div>
+      </div>
+
+      <div id="btm">
+        <div id="panel">
+          <div class="pc">
+            <div class="pt">Spiral Arms</div>
+            <div class="pv">4 major + spurs</div>
+            <div class="pd">
+              Perseus, Norma, Sagittarius, Crux-Centaurus. Sun sits in Orion
+              Spur between Perseus & Sagittarius.
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt">Nebulae</div>
+            <div class="pv">Gas & Dust Clouds</div>
+            <div class="pd">
+              HII regions glow red. Planetary nebulae show purple, blue, teal.
+              ~6,000 catalogued.
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt">Central Bar</div>
+            <div class="pv">~27,000 ly long</div>
+            <div class="pd">
+              Barred spiral SBbc. Bar funnels gas inward. Drives spiral density
+              waves. Angle ~44° to Sun–center line.
+            </div>
+          </div>
+          <div class="pc">
+            <div class="pt">Dark Matter</div>
+            <div class="pv">R > 80 kly</div>
+            <div class="pd">
+              ~85% of galaxy mass. Spherical halo. Explains flat rotation curve
+              out to 100+ kly.
+            </div>
+          </div>
+        </div>
+        <div id="zrow">
+          <button class="zbtn" onclick="zIn()">+ ZOOM</button>
+          <span id="zv">1.0×</span>
+          <button class="zbtn" onclick="zOut()">ZOOM −</button>
+        </div>
+      </div>
+
+      <div id="hoverCard">
+        <div class="hc-inner">
+          <div class="hc-title" id="hc-title">—</div>
+          <div class="hc-sub" id="hc-sub">—</div>
+          <div id="hc-rows"></div>
+          <div class="hc-desc" id="hc-desc">—</div>
+          <a class="hc-wiki" id="hc-wiki" target="_blank" style="display: none"
+            >↗ Wikipedia</a
+          >
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+      const wrap = document.getElementById("wrap");
+      let W = wrap.clientWidth,
+        H = wrap.clientHeight;
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(W, H);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x000000, 1);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      wrap.insertBefore(renderer.domElement, wrap.firstChild);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, W / H, 0.01, 5000);
+      let composer, bloom;
+
+      window.addEventListener("resize", () => {
+        W = wrap.clientWidth;
+        H = wrap.clientHeight;
+        renderer.setSize(W, H);
+        if (composer) composer.setSize(W, H);
+        camera.aspect = W / H;
+        camera.updateProjectionMatrix();
+      });
+
+      // ── ROUND STAR SHADER ──
+      const ROUND_VERT = `
+attribute vec3 aColor;attribute float aSize;varying vec3 vColor;
+void main(){
+  vColor=aColor;
+  vec4 mv=modelViewMatrix*vec4(position,1.0);
+  gl_Position=projectionMatrix*mv;
+  gl_PointSize=max(0.5,aSize*(300.0/-mv.z));
+}`;
+      const ROUND_FRAG = `
+varying vec3 vColor;
+void main(){
+  vec2 c=gl_PointCoord-0.5;float d=length(c);if(d>0.5)discard;
+  float alpha=exp(-d*d*8.0);if(alpha<0.004)discard;
+  gl_FragColor=vec4(vColor,alpha);
+}`;
+      function makeRoundMat() {
+        return new THREE.ShaderMaterial({
+          vertexShader: ROUND_VERT,
+          fragmentShader: ROUND_FRAG,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+      }
+
+      // orbit controls
+      let orbitQ = new THREE.Quaternion();
+      orbitQ.setFromEuler(new THREE.Euler(-0.38, 0.4, 0));
+      let camDist = 28,
+        tgtDist = 28,
+        isDrag = false,
+        lX = 0,
+        lY = 0,
+        autoRot = true;
+      const upAxis = new THREE.Vector3(0, 1, 0);
+      function applyDrag(dx, dy) {
+        orbitQ.premultiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            -dx * 0.005,
+          ),
+        );
+        orbitQ.multiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(1, 0, 0),
+            -dy * 0.005,
+          ),
+        );
+      }
+      function getCamPos() {
+        return new THREE.Vector3(0, 0, camDist).applyQuaternion(orbitQ);
+      }
+      wrap.addEventListener("mousedown", (e) => {
+        isDrag = true;
+        autoRot = false;
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      window.addEventListener("mouseup", () => (isDrag = false));
+      window.addEventListener("mousemove", (e) => {
+        if (!isDrag) return;
+        applyDrag(e.clientX - lX, e.clientY - lY);
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      wrap.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          tgtDist *= e.deltaY > 0 ? 1.1 : 0.91;
+          tgtDist = Math.max(0.5, Math.min(200, tgtDist));
+          document.getElementById("zv").textContent =
+            (28 / tgtDist).toFixed(1) + "x";
+        },
+        { passive: false },
+      );
+      let lTD = 0,
+        lTX = 0,
+        lTY = 0;
+      wrap.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 1) {
+            isDrag = true;
+            autoRot = false;
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2)
+            lTD = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+        },
+        { passive: true },
+      );
+      wrap.addEventListener("touchend", () => (isDrag = false), {
+        passive: true,
+      });
+      wrap.addEventListener(
+        "touchmove",
+        (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1 && isDrag) {
+            applyDrag(e.touches[0].clientX - lTX, e.touches[0].clientY - lTY);
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+            tgtDist = Math.max(0.5, Math.min(200, (tgtDist * lTD) / d));
+            lTD = d;
+            document.getElementById("zv").textContent =
+              (28 / tgtDist).toFixed(1) + "x";
+          }
+        },
+        { passive: false },
+      );
+      window.zIn = () => {
+        tgtDist = Math.max(0.5, tgtDist * 0.6);
+        document.getElementById("zv").textContent =
+          (28 / tgtDist).toFixed(1) + "x";
+      };
+      window.zOut = () => {
+        tgtDist = Math.min(200, tgtDist * 1.6);
+        document.getElementById("zv").textContent =
+          (28 / tgtDist).toFixed(1) + "x";
+      };
+
+      // hover card
+      const hoverCard = document.getElementById("hoverCard");
+      const hcTitle = document.getElementById("hc-title"),
+        hcSub = document.getElementById("hc-sub");
+      const hcRows = document.getElementById("hc-rows"),
+        hcDesc = document.getElementById("hc-desc");
+      const hcWiki = document.getElementById("hc-wiki");
+      const hotspots = [];
+      function showCard(sx, sy, data) {
+        hcTitle.textContent = data.name;
+        hcSub.textContent = data.sub;
+        hcDesc.textContent = data.desc;
+        hcRows.innerHTML = (data.rows || [])
+          .map(
+            ([k, v]) =>
+              `<div class="hc-row"><span class="hc-key">${k}</span><span class="hc-val">${v}</span></div>`,
+          )
+          .join("");
+        if (data.wiki) {
+          hcWiki.href = data.wiki;
+          hcWiki.style.display = "inline-block";
+        } else {
+          hcWiki.style.display = "none";
+        }
+        let cx = sx + 18,
+          cy = sy - 16;
+        if (cx + 290 > W) cx = sx - 290;
+        if (cy + 220 > H) cy = sy - 200;
+        if (cy < 4) cy = 4;
+        hoverCard.style.left = cx + "px";
+        hoverCard.style.top = cy + "px";
+        hoverCard.classList.add("visible");
+      }
+      function hideCard() {
+        hoverCard.classList.remove("visible");
+      }
+      wrap.addEventListener("mousemove", (e) => {
+        if (isDrag) {
+          hideCard();
+          return;
+        }
+        let hit = null,
+          bestD = 9999;
+        hotspots.forEach((hs) => {
+          const proj = hs.pos.clone().project(camera);
+          if (proj.z > 1) return;
+          const sx = (proj.x * 0.5 + 0.5) * W,
+            sy = (1 - (proj.y * 0.5 + 0.5)) * H;
+          const d = Math.hypot(e.clientX - sx, e.clientY - sy);
+          if (d < 44 && d < bestD) {
+            bestD = d;
+            hit = hs;
+          }
+        });
+        if (hit) showCard(e.clientX, e.clientY, hit.data);
+        else hideCard();
+      });
+      wrap.addEventListener("mouseleave", hideCard);
+
+      // Spiral arm label 3D anchor positions (world space)
+      const armLabelPos = {
+        "lbl-perseus": new THREE.Vector3(-9, 0, 5),
+        "lbl-norma": new THREE.Vector3(7, 0, -8),
+        "lbl-sagittarius": new THREE.Vector3(4, 0, 9),
+        "lbl-orion": new THREE.Vector3(-3, 0, 1.5),
+      };
+
+      // Solar System 3D position
+      // ~26,000 ly from center ≈ 8 kpc. Our scale: galaxy ~22 units wide → 1 unit ≈ ~4,500 ly
+      // Sun is ~8.5 kpc from center, along Orion Spur between Perseus & Sagittarius
+      // In our coordinate system: x≈-3.3, z≈1.3 (adjusted for bar angle ~25°)
+      const SS_POS = new THREE.Vector3(-3.3, 0.01, 1.3);
+      const ssMarkerEl = document.getElementById("ssMarker");
+
+      const gxGroup = new THREE.Group();
+      scene.add(gxGroup);
+      const PITCH_B = 0.22;
+
+      function buildGeo(positions, colors, sizes) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(positions, 3),
+        );
+        geo.setAttribute("aColor", new THREE.Float32BufferAttribute(colors, 3));
+        geo.setAttribute("aSize", new THREE.Float32BufferAttribute(sizes, 1));
+        return geo;
+      }
+
+      // ── REALISTIC COLOR HELPER ──
+      // Stellar color by spectral type with realistic brightness falloff
+      function stellarColor(type, brightness) {
+        // O B A F G K M spectral types
+        const types = {
+          O: [0.6, 0.7, 1.0], // hot blue
+          B: [0.7, 0.8, 1.0], // blue-white
+          A: [0.9, 0.93, 1.0], // white
+          F: [1.0, 0.97, 0.85], // yellow-white
+          G: [1.0, 0.9, 0.65], // yellow (sun-like)
+          K: [1.0, 0.72, 0.35], // orange
+          M: [1.0, 0.45, 0.18], // red-orange
+        };
+        const c = types[type] || types["G"];
+        return [c[0] * brightness, c[1] * brightness, c[2] * brightness];
+      }
+
+      // ── BACKGROUND STARS ──
+      {
+        const N = 22000,
+          pos = [],
+          col = [],
+          sz = [];
+        const spectral = [
+          "O",
+          "O",
+          "B",
+          "B",
+          "B",
+          "A",
+          "A",
+          "A",
+          "F",
+          "F",
+          "G",
+          "G",
+          "G",
+          "G",
+          "K",
+          "K",
+          "K",
+          "M",
+          "M",
+          "M",
+        ];
+        for (let i = 0; i < N; i++) {
+          const r = 200 + Math.random() * 800,
+            t = Math.random() * Math.PI * 2,
+            ph = Math.acos(2 * Math.random() - 1);
+          pos.push(
+            r * Math.sin(ph) * Math.cos(t),
+            r * Math.sin(ph) * Math.sin(t),
+            r * Math.cos(ph),
+          );
+          const sp = spectral[Math.floor(Math.random() * spectral.length)];
+          const br = 0.2 + Math.random() * 0.5;
+          const c = stellarColor(sp, br);
+          col.push(...c);
+          sz.push(0.01 + Math.random() * 0.016);
+        }
+        scene.add(new THREE.Points(buildGeo(pos, col, sz), makeRoundMat()));
+      }
+
+      // ── DARK MATTER HALO ──
+      {
+        const N = 5000,
+          pos = [],
+          col = [],
+          sz = [];
+        for (let i = 0; i < N; i++) {
+          const r = 18 + Math.pow(Math.random(), 0.4) * 24,
+            ang = Math.random() * Math.PI * 2,
+            ph = Math.acos(2 * Math.random() - 1);
+          pos.push(
+            r * Math.sin(ph) * Math.cos(ang),
+            r * Math.cos(ph),
+            r * Math.sin(ph) * Math.sin(ang),
+          );
+          const br = 0.02 + Math.random() * 0.035;
+          col.push(br * 0.25, br * 0.35, br * 0.9);
+          sz.push(0.012);
+        }
+        gxGroup.add(new THREE.Points(buildGeo(pos, col, sz), makeRoundMat()));
+        hotspots.push({
+          pos: new THREE.Vector3(22, 8, 10),
+          data: {
+            name: "Dark Matter Halo",
+            sub: "Invisible mass component",
+            rows: [
+              ["mass", "~1×10¹² M☉"],
+              ["radius", ">80 kly (>25 kpc)"],
+              ["density profile", "NFW r⁻¹"],
+              ["of total mass", "~85%"],
+            ],
+            desc: "Cannot be seen directly. Gravitational effect keeps the rotation curve flat beyond disk edge. Spherically distributed. Detected via galaxy rotation curves, gravitational lensing.",
+            wiki: "https://en.wikipedia.org/wiki/Dark_matter_halo",
+          },
+        });
+      }
+
+      // ── DISK STARS — differential rotation ──
+      const OMEGA_SCALE = 0.18;
+      const N_DISK = 130000;
+      const diskPos0 = new Float32Array(N_DISK * 3);
+      const diskRadius = new Float32Array(N_DISK);
+      const diskAngle0 = new Float32Array(N_DISK);
+      const diskOmega = new Float32Array(N_DISK);
+      const diskColArr = new Float32Array(N_DISK * 3);
+      const diskSzArr = new Float32Array(N_DISK);
+      let diskIdx = 0;
+
+      function spiralPt(arm, t, spread) {
+        const baseAngle = (arm / 4) * Math.PI * 2,
+          theta = t * 2.8;
+        const r = 1.8 * Math.exp(PITCH_B * theta),
+          angle = baseAngle + theta;
+        const sr = (Math.random() - 0.5) * spread * r * 0.07,
+          sp = (Math.random() - 0.5) * spread * r * 0.05;
+        const scaleH = 0.12 * Math.exp(-r / 6.0) + 0.012;
+        const warpAmt = Math.max(0, (r - 8.0) / 7.0),
+          warpY = warpAmt * 0.8 * Math.sin(angle - 0.5);
+        return {
+          x: (r + sr) * Math.cos(angle) + sp * Math.sin(angle),
+          y: (Math.random() - 0.5) * scaleH * 2 + warpY,
+          z: (r + sr) * Math.sin(angle) - sp * Math.cos(angle),
+          r,
+          angle,
+        };
+      }
+
+      function addStar(x, y, z, cr, cg, cb, size) {
+        if (diskIdx >= N_DISK) return;
+        const i = diskIdx++;
+        diskPos0[i * 3] = x;
+        diskPos0[i * 3 + 1] = y;
+        diskPos0[i * 3 + 2] = z;
+        const r = Math.sqrt(x * x + z * z);
+        diskRadius[i] = r;
+        diskAngle0[i] = Math.atan2(z, x);
+        diskOmega[i] = r < 2.0 ? OMEGA_SCALE : OMEGA_SCALE / Math.max(r, 0.5);
+        diskColArr[i * 3] = Math.min(1, cr);
+        diskColArr[i * 3 + 1] = Math.min(1, cg);
+        diskColArr[i * 3 + 2] = Math.min(1, cb);
+        diskSzArr[i] = size;
+      }
+
+      // BULGE — realistic old stellar population (K/M giants)
+      for (let i = 0; i < N_DISK * 0.2; i++) {
+        const br2 = Math.pow(Math.random(), 0.35) * 4.0;
+        if (br2 < 0.4) continue;
+        const ang = Math.random() * Math.PI * 2,
+          ph = Math.acos(2 * Math.random() - 1);
+        const x = br2 * Math.sin(ph) * Math.cos(ang),
+          y = br2 * Math.cos(ph) * 0.7,
+          z = br2 * Math.sin(ph) * Math.sin(ang);
+        // Sérsic-like profile n=4 (de Vaucouleurs): brightest near center
+        const falloff = Math.exp(-br2 * 0.4);
+        const brightness = (0.22 + Math.random() * 0.28) * falloff;
+        const bc = Math.random();
+        let cr, cg, cb;
+        if (bc < 0.45) {
+          [cr, cg, cb] = stellarColor("K", brightness);
+        } // K giants dominant
+        else if (bc < 0.72) {
+          [cr, cg, cb] = stellarColor("M", brightness);
+        } // M giants
+        else if (bc < 0.88) {
+          [cr, cg, cb] = stellarColor("G", brightness);
+        } // G subgiants
+        else {
+          [cr, cg, cb] = stellarColor("F", brightness);
+        } // F turnoff
+        addStar(x, y, z, cr, cg, cb, 0.016 + Math.random() * 0.012);
+      }
+
+      // SPIRAL ARMS — realistic OB-dominated with falloff
+      for (let i = 0; i < N_DISK * 0.58; i++) {
+        const arm = Math.floor(Math.random() * 4),
+          t = Math.pow(Math.random(), 0.55);
+        const pt = spiralPt(arm, t, 1.0);
+        const falloff = Math.exp(-pt.r * 0.08);
+        const brightness = (0.16 + Math.random() * 0.26) * falloff;
+        if (brightness < 0.005) continue;
+        const bc = Math.random();
+        let cr, cg, cb;
+        // Outer arms bluer (younger OB stars), inner arms redder (older)
+        const armYouth = Math.max(0, 1.0 - pt.r * 0.07);
+        if (bc < 0.08 + armYouth * 0.1) {
+          [cr, cg, cb] = stellarColor("O", brightness);
+        } else if (bc < 0.22 + armYouth * 0.15) {
+          [cr, cg, cb] = stellarColor("B", brightness);
+        } else if (bc < 0.4) {
+          [cr, cg, cb] = stellarColor("A", brightness);
+        } else if (bc < 0.58) {
+          [cr, cg, cb] = stellarColor("F", brightness);
+        } else if (bc < 0.75) {
+          [cr, cg, cb] = stellarColor("G", brightness);
+        } else if (bc < 0.88) {
+          [cr, cg, cb] = stellarColor("K", brightness);
+        } else {
+          [cr, cg, cb] = stellarColor("M", brightness);
+        }
+        addStar(pt.x, pt.y, pt.z, cr, cg, cb, 0.009 + Math.random() * 0.01);
+      }
+
+      // DISK FIELD
+      while (diskIdx < N_DISK) {
+        const diskR = 0.8 + Math.pow(Math.random(), 0.6) * 13.5,
+          ang = Math.random() * Math.PI * 2;
+        const x = diskR * Math.cos(ang),
+          z = diskR * Math.sin(ang);
+        const scaleH = 0.12 * Math.exp(-diskR / 5.0) + 0.012;
+        const warpAmt = Math.max(0, (diskR - 8.0) / 7.0),
+          warpY = warpAmt * 0.8 * Math.sin(ang - 0.5);
+        const u = Math.random() * 2 - 1;
+        let y = scaleH * Math.sign(u) * Math.abs(u) * 0.5 + warpY;
+        const falloff = Math.exp(-diskR * 0.12);
+        const brightness = (0.07 + Math.random() * 0.16) * falloff;
+        if (brightness < 0.003) continue;
+        // Disk dominated by K/G dwarfs
+        const bc = Math.random();
+        let cr, cg, cb;
+        if (bc < 0.5) {
+          [cr, cg, cb] = stellarColor("K", brightness);
+        } else if (bc < 0.78) {
+          [cr, cg, cb] = stellarColor("G", brightness);
+        } else if (bc < 0.9) {
+          [cr, cg, cb] = stellarColor("M", brightness);
+        } else {
+          [cr, cg, cb] = stellarColor("F", brightness);
+        }
+        addStar(x, y, z, cr, cg, cb, 0.007 + Math.random() * 0.008);
+      }
+
+      const diskGeo = new THREE.BufferGeometry();
+      const diskPosAttr = new THREE.BufferAttribute(
+        new Float32Array(N_DISK * 3),
+        3,
+      );
+      diskPosAttr.setUsage(THREE.DynamicDrawUsage);
+      diskGeo.setAttribute("position", diskPosAttr);
+      diskGeo.setAttribute("aColor", new THREE.BufferAttribute(diskColArr, 3));
+      diskGeo.setAttribute("aSize", new THREE.BufferAttribute(diskSzArr, 1));
+      gxGroup.add(new THREE.Points(diskGeo, makeRoundMat()));
+
+      // ── HII REGIONS ──
+      const hiiUniforms = { uT: { value: 0 } };
+      const hiiData = [
+        {
+          name: "Orion Nebula",
+          sub: "HII Region — M42",
+          rows: [
+            ["type", "emission nebula"],
+            ["temp", "~8,000 K"],
+            ["distance", "1,344 ly (412 pc)"],
+            ["size", "~24 ly"],
+            ["stars", ">3,000 young"],
+          ],
+          desc: "Active star nursery. θ¹ Ori trapezium ionises the cloud. Glows bright red from H-alpha emission. Part of larger Orion Molecular Cloud.",
+          wiki: "https://en.wikipedia.org/wiki/Orion_Nebula",
+        },
+        {
+          name: "Eagle Nebula",
+          sub: "HII Region — M16, Pillars of Creation",
+          rows: [
+            ["type", "emission nebula"],
+            ["size", "~70×55 ly"],
+            ["distance", "7,000 ly (2.1 kpc)"],
+            ["age", "5.5 Myr"],
+          ],
+          desc: "M16 — Famous Pillars of Creation are dense EGGs (Evaporating Gaseous Globules) housing forming protostars inside.",
+          wiki: "https://en.wikipedia.org/wiki/Eagle_Nebula",
+        },
+        {
+          name: "Carina Nebula",
+          sub: "Giant HII Region — NGC 3372",
+          rows: [
+            ["type", "emission nebula"],
+            ["size", "~300 ly"],
+            ["distance", "8,500 ly (2.6 kpc)"],
+            ["contains", "Eta Carinae, WR 25"],
+          ],
+          desc: "Most luminous HII region in the Milky Way. Contains the massive unstable hypergiant Eta Carinae (~150 M☉). Site of intense ongoing star formation.",
+          wiki: "https://en.wikipedia.org/wiki/Carina_Nebula",
+        },
+        {
+          name: "Lagoon Nebula",
+          sub: "HII Region — M8",
+          rows: [
+            ["type", "emission + reflection"],
+            ["distance", "4,100 ly (1.25 kpc)"],
+            ["cluster", "NGC 6530"],
+            ["size", "~110×50 ly"],
+          ],
+          desc: "M8 — Pink hydrogen-alpha glow with inner hourglass structure. One of only two star-forming nebulae faintly visible to the naked eye from Earth.",
+          wiki: "https://en.wikipedia.org/wiki/Lagoon_Nebula",
+        },
+        {
+          name: "Rosette Nebula",
+          sub: "HII Region — NGC 2237",
+          rows: [
+            ["type", "emission nebula"],
+            ["size", "~130 ly"],
+            ["distance", "5,200 ly (1.6 kpc)"],
+            ["mass", "~10,000 M☉"],
+          ],
+          desc: "Circular wind-blown cavity carved by central cluster NGC 2244. Shell of ionised hydrogen surrounds a stellar nursery.",
+          wiki: "https://en.wikipedia.org/wiki/Rosette_Nebula",
+        },
+        {
+          name: "Omega Nebula",
+          sub: "HII Region — M17, Swan Nebula",
+          rows: [
+            ["type", "emission nebula"],
+            ["distance", "5,500 ly (1.7 kpc)"],
+            ["luminosity", "~1M L☉"],
+            ["ionised mass", "~800 M☉"],
+          ],
+          desc: "M17 — One of the brightest and most massive star-forming regions in the Milky Way. The youngest stars are less than 1 Myr old.",
+          wiki: "https://en.wikipedia.org/wiki/Omega_Nebula",
+        },
+        {
+          name: "Trifid Nebula",
+          sub: "HII + Dark Nebula — M20",
+          rows: [
+            ["type", "emission + dark + reflection"],
+            ["distance", "5,200 ly (1.6 kpc)"],
+            ["split by", "dark dust lanes"],
+          ],
+          desc: "M20 — Rare combination of emission (red), reflection (blue), and dark nebula. Trifurcated by dust lanes from which young stars are forming.",
+          wiki: "https://en.wikipedia.org/wiki/Trifid_Nebula",
+        },
+        {
+          name: "W51",
+          sub: "Giant HII Region",
+          rows: [
+            ["type", "giant HII complex"],
+            ["distance", "17,000 ly (5.2 kpc)"],
+            ["luminosity", "~10⁷ L☉"],
+            ["in arm", "Sagittarius Arm"],
+          ],
+          desc: "One of the most active star-forming regions in the galaxy. Located deep in the Sagittarius Arm. Contains multiple OB clusters.",
+          wiki: "https://en.wikipedia.org/wiki/W51_(astronomical_object)",
+        },
+        {
+          name: "NGC 604",
+          sub: "Giant HII Region — in M33 analogue",
+          rows: [
+            ["type", "giant HII"],
+            ["size", "~1,500 ly"],
+            ["stars", ">200 O-type"],
+          ],
+          desc: "Enormous star-forming region containing hundreds of massive hot O-type stars. Represents the kind of HII complex present in the outer arms.",
+          wiki: "https://en.wikipedia.org/wiki/NGC_604",
+        },
+        {
+          name: "Bubble Nebula",
+          sub: "HII Region — NGC 7635",
+          rows: [
+            ["type", "emission nebula"],
+            ["distance", "7,100 ly (2.2 kpc)"],
+            ["bubble", "~7 ly across"],
+          ],
+          desc: "Stellar-wind bubble blown by massive star BD+60°2522. The star's powerful wind sculpts a sphere of ionised gas around it.",
+          wiki: "https://en.wikipedia.org/wiki/Bubble_Nebula",
+        },
+        {
+          name: "North America Nebula",
+          sub: "HII Region — NGC 7000",
+          rows: [
+            ["type", "emission nebula"],
+            ["distance", "1,600 ly"],
+            ["size", "~100 ly"],
+          ],
+          desc: "Shaped like the North American continent. Part of a large ionised hydrogen complex in Cygnus. The ionising star is still debated.",
+          wiki: "https://en.wikipedia.org/wiki/North_America_Nebula",
+        },
+        {
+          name: "Tarantula Nebula",
+          sub: "Giant HII Region",
+          rows: [
+            ["type", "giant HII"],
+            ["distance", "~160,000 ly"],
+            ["largest", "in Local Group"],
+          ],
+          desc: "Largest and most luminous nebula in the Local Group. Contains R136, a young dense star cluster with stars >150 M☉. Visible in MW outer halo region.",
+          wiki: "https://en.wikipedia.org/wiki/Tarantula_Nebula",
+        },
+      ];
+      {
+        const verts = [],
+          aR = [],
+          aS = [],
+          aPhase = [];
+        let hidx = 0;
+        for (let arm = 0; arm < 4; arm++) {
+          for (let j = 0; j < 8; j++) {
+            const t = 0.12 + j * 0.115 + Math.random() * 0.05,
+              theta = t * 2.8;
+            const r = 1.8 * Math.exp(PITCH_B * theta),
+              angle = (arm / 4) * Math.PI * 2 + theta;
+            const sz = 0.4 + Math.random() * 0.75;
+            const warpAmt = Math.max(0, (r - 8.0) / 7.0),
+              wy = warpAmt * 0.8 * Math.sin(angle - 0.5);
+            const hx = r * Math.cos(angle),
+              hz = r * Math.sin(angle);
+            hotspots.push({
+              pos: new THREE.Vector3(hx, wy, hz),
+              data: hiiData[hidx % hiiData.length],
+            });
+            hidx++;
+            const np = 450 + Math.floor(sz * 700);
+            for (let k = 0; k < np; k++) {
+              const a2 = Math.random() * Math.PI * 2,
+                rad = Math.pow(Math.random(), 0.6) * sz;
+              verts.push(
+                hx + rad * Math.cos(a2),
+                wy + (Math.random() - 0.5) * 0.06,
+                hz + rad * Math.sin(a2),
+              );
+              aR.push(rad / sz);
+              aS.push(sz);
+              aPhase.push(Math.random() * Math.PI * 2);
+            }
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(verts, 3),
+        );
+        geo.setAttribute("aR", new THREE.Float32BufferAttribute(aR, 1));
+        geo.setAttribute("aS", new THREE.Float32BufferAttribute(aS, 1));
+        geo.setAttribute("aPhase", new THREE.Float32BufferAttribute(aPhase, 1));
+        const hiiMat = new THREE.ShaderMaterial({
+          uniforms: hiiUniforms,
+          vertexShader: `attribute float aR,aS,aPhase;uniform float uT;varying float vA,vR;
+void main(){float pulse=0.78+0.22*sin(uT*1.6+aPhase);vA=pow(1.0-aR,1.3)*0.9*pulse;vR=aR;
+gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_PointSize=max(1.5,5.2-aR*3.5);}`,
+          fragmentShader: `varying float vA,vR;
+void main(){vec2 c=gl_PointCoord-0.5;float d=length(c);if(d>0.5)discard;
+float alpha=vA*exp(-d*d*6.0);if(alpha<0.005)discard;
+vec3 core=vec3(1.0,0.12,0.22);vec3 edge=vec3(0.95,0.38,0.08);vec3 col=mix(core,edge,vR);
+gl_FragColor=vec4(col,alpha);}`,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        gxGroup.add(new THREE.Points(geo, hiiMat));
+        window._hiiMat = hiiMat;
+      }
+
+      // ── NEBULAE — vivid purple/blue/teal ──
+      const nebulaUniforms = { uT: { value: 0 } };
+      const nebData = [
+        {
+          name: "Veil Nebula",
+          sub: "Supernova Remnant — NGC 6960/6992",
+          rows: [
+            ["type", "SNR filaments"],
+            ["distance", "2,100 ly (650 pc)"],
+            ["age", "~10,000 yr"],
+            ["progenitor", "~20 M☉ star"],
+          ],
+          desc: "Thin ionised filaments of shocked gas from a supernova explosion. The progenitor star exploded ~10,000 years ago. Part of Cygnus Loop.",
+          wiki: "https://en.wikipedia.org/wiki/Veil_Nebula",
+        },
+        {
+          name: "Crab Nebula",
+          sub: "Pulsar Wind Nebula — M1",
+          rows: [
+            ["type", "PWN + SNR"],
+            ["distance", "6,500 ly (2 kpc)"],
+            ["pulsar", "33ms period (30 Hz)"],
+            ["SN date", "1054 AD"],
+            ["expansion", "~1,500 km/s"],
+          ],
+          desc: "Pulsar at center spins 30 times per second, powering a synchrotron nebula. Supernova explosion recorded by Chinese, Arab, and Anasazi astronomers in 1054 AD.",
+          wiki: "https://en.wikipedia.org/wiki/Crab_Nebula",
+        },
+        {
+          name: "Helix Nebula",
+          sub: "Planetary Nebula — NGC 7293",
+          rows: [
+            ["type", "planetary nebula"],
+            ["distance", "650 ly (200 pc)"],
+            ["diameter", "3 ly"],
+            ["age", "~10,600 yr"],
+          ],
+          desc: "Nearest planetary nebula to Earth. Dying solar-type star shed its outer layers. Central white dwarf now cools for billions of years.",
+          wiki: "https://en.wikipedia.org/wiki/Helix_Nebula",
+        },
+        {
+          name: "Ring Nebula",
+          sub: "Planetary Nebula — M57",
+          rows: [
+            ["type", "planetary nebula"],
+            ["distance", "2,300 ly (700 pc)"],
+            ["shape", "toroidal shell"],
+            ["central star", "~125,000 K WD"],
+          ],
+          desc: "M57 — Concentric ionised shells viewed pole-on. White dwarf at center has surface temperature ~125,000 K. Toroidal shell expanding at 20–30 km/s.",
+          wiki: "https://en.wikipedia.org/wiki/Ring_Nebula",
+        },
+        {
+          name: "Butterfly Nebula",
+          sub: "Bipolar Planetary Nebula — NGC 6302",
+          rows: [
+            ["type", "bipolar PN"],
+            ["distance", "3,800 ly (1.1 kpc)"],
+            ["temp", "~200,000 K WD"],
+            ["lobes", "~2 ly each"],
+          ],
+          desc: "One of the hottest known white dwarf central stars at ~200,000 K. Twin lobes shaped by fast toroidal stellar wind and dust torus.",
+          wiki: "https://en.wikipedia.org/wiki/Butterfly_Nebula",
+        },
+        {
+          name: "Cat's Eye Nebula",
+          sub: "Planetary Nebula — NGC 6543",
+          rows: [
+            ["type", "complex PN"],
+            ["distance", "3,300 ly (1 kpc)"],
+            ["age", "~1,000 yr"],
+            ["structure", "11 shells + jets"],
+          ],
+          desc: "Extraordinarily complex structure with 11 concentric shells, jets, and knots. First nebula to have its spectrum taken (Huggins, 1864). May involve a binary central star.",
+          wiki: "https://en.wikipedia.org/wiki/Cat%27s_Eye_Nebula",
+        },
+        {
+          name: "Witch Head Nebula",
+          sub: "Reflection Nebula — IC 2118",
+          rows: [
+            ["type", "reflection"],
+            ["distance", "1,000 ly (300 pc)"],
+            ["illuminated by", "Rigel (B8Ia)"],
+          ],
+          desc: "IC 2118 — Reflects blue light from the supergiant Rigel. The blue colour comes from preferential scattering of blue light by dust grains.",
+          wiki: "https://en.wikipedia.org/wiki/Witch_Head_Nebula",
+        },
+        {
+          name: "Horsehead Nebula",
+          sub: "Dark + Emission Nebula — B33",
+          rows: [
+            ["type", "dark nebula"],
+            ["distance", "1,500 ly (460 pc)"],
+            ["size", "~3.5 ly"],
+            ["parent cloud", "Orion B"],
+          ],
+          desc: "Dense dark pillar silhouetted against bright emission nebula IC 434. Eroded by UV from σ Ori. Part of the giant Orion Molecular Cloud complex.",
+          wiki: "https://en.wikipedia.org/wiki/Horsehead_Nebula",
+        },
+        {
+          name: "Pillars of Creation",
+          sub: "Molecular Cloud Columns — M16 region",
+          rows: [
+            ["type", "EGG columns"],
+            ["distance", "7,000 ly (2.1 kpc)"],
+            ["height", "~5 ly"],
+            ["age", "~5.5 Myr"],
+          ],
+          desc: "Dense columns eroded by UV radiation from nearby young hot stars. Protostars forming inside Evaporating Gaseous Globules at column tips.",
+          wiki: "https://en.wikipedia.org/wiki/Pillars_of_Creation",
+        },
+        {
+          name: "Boomerang Nebula",
+          sub: "Proto-Planetary Nebula",
+          rows: [
+            ["type", "proto-PN"],
+            ["distance", "5,000 ly (1.5 kpc)"],
+            ["temp", "−272 °C (1 K)"],
+            ["coldest", "known natural place"],
+          ],
+          desc: "Coldest known naturally occurring place in the universe at ~1 Kelvin, colder than the cosmic microwave background. Ultrafast stellar wind cools gas through expansion.",
+          wiki: "https://en.wikipedia.org/wiki/Boomerang_Nebula",
+        },
+        {
+          name: "Blinking Planetary",
+          sub: "Planetary Nebula — NGC 6826",
+          rows: [
+            ["type", "planetary nebula"],
+            ["distance", "4,000 ly (1.2 kpc)"],
+            ["feature", "FLIERS knots"],
+          ],
+          desc: "'Blinking' caused by two distinct emissions zones confusing the eye. Has fast low-ionisation emission regions (FLIERS) — supersonic knots moving outward.",
+          wiki: "https://en.wikipedia.org/wiki/NGC_6826",
+        },
+        {
+          name: "NGC 7293 — Double Helix",
+          sub: "Planetary Nebula Complex",
+          rows: [
+            ["type", "complex PN"],
+            ["distance", "~700 ly"],
+          ],
+          desc: "Complex multi-shell planetary nebula region. The outermost shell is illuminated by UV photons leaking through gaps in the inner shell.",
+          wiki: "https://en.wikipedia.org/wiki/Helix_Nebula",
+        },
+      ];
+      {
+        const verts = [],
+          aT = [],
+          aPhase = [],
+          aFil = [],
+          aType = [];
+        let nidx = 0;
+        for (let arm = 0; arm < 4; arm++) {
+          for (let j = 0; j < 7; j++) {
+            const t = 0.22 + j * 0.13 + Math.random() * 0.06,
+              theta = t * 2.8;
+            const r = 1.8 * Math.exp(PITCH_B * theta),
+              angle = ((arm + 0.5) / 4) * Math.PI * 2 + theta;
+            const sz = 0.65 + Math.random() * 1.1;
+            const warpAmt = Math.max(0, (r - 8.0) / 7.0),
+              wy = warpAmt * 0.8 * Math.sin(angle - 0.5);
+            const nx = r * Math.cos(angle + 0.22),
+              nz = r * Math.sin(angle + 0.22);
+            hotspots.push({
+              pos: new THREE.Vector3(nx, wy, nz),
+              data: nebData[nidx % nebData.length],
+            });
+            nidx++;
+            const numFil = 8 + Math.floor(Math.random() * 5);
+            const filAngles = Array.from(
+              { length: numFil },
+              () => Math.random() * Math.PI * 2,
+            );
+            const nebType = Math.random();
+            const np = 2600 + Math.floor(sz * 3000);
+            for (let k = 0; k < np; k++) {
+              let px, py, pz, ft, fNorm;
+              const fIdx = Math.floor(Math.random() * numFil);
+              if (nebType < 0.45) {
+                const fa = filAngles[fIdx],
+                  fl = 0.4 + Math.random() * 0.6;
+                const s = Math.pow(Math.random(), 0.65),
+                  curl = s * s * (Math.random() - 0.5) * 2.2;
+                const fw = 0.012 + Math.random() * 0.025,
+                  perpW = (Math.random() - 0.5) * fw * (1 + s * 0.5);
+                const rad = s * sz * fl,
+                  ang2 = fa + curl;
+                px = nx + rad * Math.cos(ang2) + perpW * Math.sin(ang2);
+                pz = nz + rad * Math.sin(ang2) - perpW * Math.cos(ang2);
+                py = wy + (Math.random() - 0.5) * 0.035 * (1 - s * 0.3);
+                ft = s;
+                fNorm = fIdx / numFil;
+              } else if (nebType < 0.75) {
+                const shellR = sz * (0.45 + Math.random() * 0.5),
+                  shellThick = sz * 0.07;
+                const ang2 = Math.random() * Math.PI * 2,
+                  dr = (Math.random() - 0.5) * shellThick;
+                px = nx + (shellR + dr) * Math.cos(ang2);
+                pz = nz + (shellR + dr) * Math.sin(ang2);
+                py = wy + (Math.random() - 0.5) * 0.025;
+                ft = Math.abs(dr) / shellThick;
+                fNorm = Math.random();
+              } else {
+                const side = Math.random() < 0.5 ? 1 : -1,
+                  lobe = 0.2 + Math.random() * sz * 0.8;
+                const ang2 = Math.random() * Math.PI * 2,
+                  spread = 0.035 + lobe * 0.12;
+                px = nx + spread * Math.cos(ang2);
+                pz = nz + spread * Math.sin(ang2);
+                py = wy + side * (0.05 + lobe) * 0.2;
+                ft = lobe / (sz * 0.8);
+                fNorm = Math.random();
+              }
+              verts.push(px, py, pz);
+              aT.push(Math.min(1, ft));
+              aPhase.push(Math.random() * Math.PI * 2);
+              aFil.push(fNorm);
+              aType.push(nebType);
+            }
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(verts, 3),
+        );
+        geo.setAttribute("aT", new THREE.Float32BufferAttribute(aT, 1));
+        geo.setAttribute("aPhase", new THREE.Float32BufferAttribute(aPhase, 1));
+        geo.setAttribute("aFil", new THREE.Float32BufferAttribute(aFil, 1));
+        geo.setAttribute("aType", new THREE.Float32BufferAttribute(aType, 1));
+        const nMat = new THREE.ShaderMaterial({
+          uniforms: nebulaUniforms,
+          vertexShader: `attribute float aT,aPhase,aFil,aType;uniform float uT;varying float vA,vT,vFil,vType;
+void main(){float pulse=0.65+0.35*sin(uT*0.85+aPhase+aFil*6.28);
+float fade=aType<0.45?pow(1.0-aT,0.45)*0.85+0.15:aType<0.75?pow(1.0-abs(aT)*2.0,0.9)*0.8+0.2:pow(1.0-aT,0.65);
+vA=fade*0.6*pulse;vT=aT;vFil=aFil;vType=aType;
+gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+gl_PointSize=max(1.0,aType<0.45?(3.2-aT*1.5):(2.5-aT*0.8));}`,
+          fragmentShader: `varying float vA,vT,vFil,vType;
+void main(){if(vA<0.004)discard;vec2 c=gl_PointCoord-0.5;float d=length(c);if(d>0.5)discard;
+float alpha=vA*exp(-d*d*5.0);if(alpha<0.003)discard;
+vec3 violet=vec3(0.8,0.05,1.0);vec3 blue=vec3(0.0,0.3,1.0);vec3 teal=vec3(0.0,1.0,0.8);vec3 magenta=vec3(1.0,0.05,0.75);
+vec3 col;
+if(vType<0.45){col=vFil<0.33?mix(violet,blue,vFil*3.0):vFil<0.66?mix(blue,teal,(vFil-0.33)*3.0):mix(teal,magenta,(vFil-0.66)*3.0);}
+else if(vType<0.75){col=mix(teal,blue,vFil);col=mix(col,magenta,0.3);}
+else{col=vFil<0.5?mix(blue,violet,vFil*2.0):mix(violet,teal,(vFil-0.5)*2.0);}
+gl_FragColor=vec4(col,alpha);}`,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        gxGroup.add(new THREE.Points(geo, nMat));
+        window._nMat = nMat;
+      }
+
+      // ── DUST LANES ──
+      {
+        const N = 14000,
+          pos = [],
+          col = [],
+          sz = [];
+        for (let arm = 0; arm < 4; arm++) {
+          for (let i = 0; i < N / 4; i++) {
+            const t = Math.random(),
+              theta = t * 2.8,
+              r = 1.8 * Math.exp(PITCH_B * theta);
+            const angle = (arm / 4) * Math.PI * 2 + theta,
+              perp = (Math.random() - 0.5) * 0.18;
+            const scaleH = 0.08 * Math.exp(-r / 4.0) + 0.008;
+            const warpAmt = Math.max(0, (r - 8.0) / 7.0),
+              wy = warpAmt * 0.8 * Math.sin(angle - 0.5);
+            pos.push(
+              r * Math.cos(angle) + perp * Math.sin(angle),
+              wy + (Math.random() - 0.5) * scaleH * 2,
+              r * Math.sin(angle) - perp * Math.cos(angle),
+            );
+            const br = 0.025 + Math.random() * 0.035;
+            col.push(br * 0.35, br * 0.28, br * 0.55);
+            sz.push(0.009);
+          }
+        }
+        gxGroup.add(new THREE.Points(buildGeo(pos, col, sz), makeRoundMat()));
+      }
+
+      // ── CENTRAL BAR — realistic longer bar (~27,000 ly) ──
+      {
+        const N = 8000,
+          pos = [],
+          col = [],
+          sz = [];
+        for (let i = 0; i < N; i++) {
+          const bx = (Math.random() - 0.5) * 11.0;
+          const barWidth =
+            1.3 * (1.0 - Math.pow(Math.abs(bx) / 5.5, 1.5) * 0.65);
+          const bz = (Math.random() - 0.5) * barWidth * 2;
+          if (Math.sqrt(bx * bx + bz * bz) < 0.4) continue;
+          // Bar at ~44° to line of sight (observational data)
+          const barAngle = (44 * Math.PI) / 180;
+          const bxr = bx * Math.cos(barAngle) - bz * Math.sin(barAngle),
+            bzr = bx * Math.sin(barAngle) + bz * Math.cos(barAngle);
+          const barH = 0.45 * Math.exp(-Math.abs(bx) / 3.8) + 0.05;
+          const br =
+            (0.22 + Math.random() * 0.32) * Math.exp(-Math.abs(bx) * 0.12);
+          pos.push(bxr, (Math.random() - 0.5) * barH * 2, bzr);
+          // Bar dominated by old K/M stars — warm orange-yellow
+          const bc = Math.random();
+          if (bc < 0.5) {
+            const c = stellarColor("K", br);
+            col.push(...c);
+          } else if (bc < 0.8) {
+            const c = stellarColor("M", br);
+            col.push(...c);
+          } else {
+            const c = stellarColor("G", br);
+            col.push(...c);
+          }
+          sz.push(0.011);
+        }
+        gxGroup.add(new THREE.Points(buildGeo(pos, col, sz), makeRoundMat()));
+      }
+
+      // ── GLOBULAR CLUSTERS ──
+      const gcData = [
+        {
+          name: "Omega Centauri",
+          sub: "Globular Cluster — NGC 5139",
+          rows: [
+            ["stars", "~10 million"],
+            ["distance", "17,000 ly (5.2 kpc)"],
+            ["diameter", "~150 ly"],
+            ["age", "~12 Gyr"],
+            ["type", "possible stripped dwarf galaxy"],
+          ],
+          desc: "Largest and most massive globular cluster in the Milky Way. Possibly the stripped core of a dwarf galaxy captured long ago. Contains stars of multiple ages — unusual for a GC.",
+          wiki: "https://en.wikipedia.org/wiki/Omega_Centauri",
+        },
+        {
+          name: "47 Tucanae",
+          sub: "Globular Cluster — NGC 104",
+          rows: [
+            ["stars", "~3 million"],
+            ["distance", "14,800 ly (4.5 kpc)"],
+            ["pulsars", "25 known MSPs"],
+            ["age", "~13.06 Gyr"],
+          ],
+          desc: "Second brightest globular cluster. Rich in millisecond pulsars. Formed near the dawn of the universe. Orbits the outskirts of the Milky Way.",
+          wiki: "https://en.wikipedia.org/wiki/47_Tucanae",
+        },
+        {
+          name: "M13 — Hercules Cluster",
+          sub: "Great Hercules Globular Cluster",
+          rows: [
+            ["stars", "~300,000"],
+            ["distance", "25,100 ly (7.7 kpc)"],
+            ["diameter", "~145 ly"],
+            ["age", "~11.65 Gyr"],
+          ],
+          desc: "The Great Hercules Cluster. The Arecibo Message (1974) was aimed here — it will arrive in ~25,000 years. First GC to have a well-studied horizontal branch.",
+          wiki: "https://en.wikipedia.org/wiki/Messier_13",
+        },
+        {
+          name: "M3",
+          sub: "Globular Cluster — NGC 5272",
+          rows: [
+            ["stars", "~500,000"],
+            ["distance", "33,900 ly (10.4 kpc)"],
+            ["RR Lyrae", "~274 variables"],
+            ["age", "~11.4 Gyr"],
+          ],
+          desc: "One of the finest globular clusters in the northern sky. Contains an extraordinary 274 RR Lyrae variable stars, making it valuable for distance measurements.",
+          wiki: "https://en.wikipedia.org/wiki/Messier_3",
+        },
+        {
+          name: "M15",
+          sub: "Dense Core Cluster — NGC 7078",
+          rows: [
+            ["stars", "~100,000"],
+            ["distance", "33,600 ly (10.3 kpc)"],
+            ["core", "post-core-collapse?"],
+            ["BH", "intermediate candidate"],
+          ],
+          desc: "Extremely dense core — possibly experiencing core collapse. May harbour an intermediate-mass black hole. One of the oldest known globular clusters at ~12 Gyr.",
+          wiki: "https://en.wikipedia.org/wiki/Messier_15",
+        },
+        {
+          name: "M92",
+          sub: "Ancient Globular Cluster — NGC 6341",
+          rows: [
+            ["stars", "~330,000"],
+            ["distance", "26,700 ly (8.2 kpc)"],
+            ["age", "~14.2 Gyr"],
+            ["note", "among oldest known"],
+          ],
+          desc: "Among the oldest known globular clusters — age nearly equals the universe itself. Metal-poor ([Fe/H] = −2.3), meaning it formed very early in cosmic history.",
+          wiki: "https://en.wikipedia.org/wiki/Messier_92",
+        },
+        {
+          name: "M2",
+          sub: "Massive Globular Cluster — NGC 7089",
+          rows: [
+            ["stars", "~150,000"],
+            ["distance", "37,500 ly (11.5 kpc)"],
+            ["age", "~13 Gyr"],
+            ["mass", "~9×10⁵ M☉"],
+          ],
+          desc: "One of the most massive globular clusters in the Milky Way halo. Contains a rich assortment of variable stars. Notable for being very well-concentrated.",
+          wiki: "https://en.wikipedia.org/wiki/Messier_2",
+        },
+        {
+          name: "NGC 362",
+          sub: "Compact Globular Cluster",
+          rows: [
+            ["stars", "~150,000"],
+            ["distance", "27,700 ly (8.5 kpc)"],
+            ["age", "10.4 Gyr"],
+            ["feature", "blue straggler rich"],
+          ],
+          desc: "Compact and bright globular cluster. Unusually rich in blue straggler stars — old stars that appear younger, possibly from stellar mergers or mass transfer.",
+          wiki: "https://en.wikipedia.org/wiki/NGC_362",
+        },
+        {
+          name: "M5 — Rose Cluster",
+          sub: "Ancient Globular — NGC 5904",
+          rows: [
+            ["stars", "~500,000"],
+            ["distance", "24,500 ly (7.5 kpc)"],
+            ["age", "~13 Gyr"],
+            ["RR Lyrae", "105 known"],
+          ],
+          desc: "One of the oldest globular clusters. Called the 'Rose Cluster' for its appearance. Has an exceptionally large number of RR Lyrae variables.",
+          wiki: "https://en.wikipedia.org/wiki/Messier_5",
+        },
+        {
+          name: "NGC 6752",
+          sub: "Third Brightest Globular",
+          rows: [
+            ["stars", "~100,000"],
+            ["distance", "13,000 ly (4 kpc)"],
+            ["age", "~11.8 Gyr"],
+            ["rank", "3rd brightest GC"],
+          ],
+          desc: "Third brightest globular cluster in the sky. Among the nearest to Earth. Shows evidence of multiple stellar populations — a property now found in many massive GCs.",
+          wiki: "https://en.wikipedia.org/wiki/NGC_6752",
+        },
+      ];
+      {
+        const N = 3200,
+          pos = [],
+          col = [],
+          sz = [];
+        let gidx = 0;
+        for (let i = 0; i < N; i++) {
+          const r = 10 + Math.pow(Math.random(), 0.5) * 24,
+            ang = Math.random() * Math.PI * 2,
+            ph = Math.acos(2 * Math.random() - 1);
+          const gx = r * Math.sin(ph) * Math.cos(ang),
+            gy = r * Math.cos(ph),
+            gz = r * Math.sin(ph) * Math.sin(ang);
+          pos.push(gx, gy, gz);
+          const br = 0.28 + Math.random() * 0.45;
+          col.push(br * 0.08, br * 0.92, br * 0.62);
+          sz.push(0.019);
+          if (i % 320 === 0) {
+            hotspots.push({
+              pos: new THREE.Vector3(gx, gy, gz),
+              data: gcData[gidx % gcData.length],
+            });
+            gidx++;
+          }
+        }
+        gxGroup.add(new THREE.Points(buildGeo(pos, col, sz), makeRoundMat()));
+      }
+
+      // ── SOLAR SYSTEM MARKER ──
+      // Rendered as a glowing point at correct galactic position
+      {
+        const ssPts = [SS_POS.x, SS_POS.y, SS_POS.z];
+        const ssCols = [1.0, 0.95, 0.5];
+        const ssSz = [0.06];
+        const ssGeo = buildGeo(ssPts, ssCols, ssSz);
+        gxGroup.add(new THREE.Points(ssGeo, makeRoundMat()));
+
+        hotspots.unshift({
+          pos: SS_POS.clone(),
+          data: {
+            name: "Solar System",
+            sub: "You Are Here — Orion Spur",
+            rows: [
+              ["distance from center", "~26,000 ly (8 kpc)"],
+              ["arm location", "Orion–Cygnus Spur"],
+              ["between arms", "Perseus & Sagittarius"],
+              ["galactic latitude", "~0° (disk plane)"],
+              ["orbital speed", "~220 km/s"],
+              ["orbital period", "~225–250 Myr (1 galactic yr)"],
+              ["age of sun", "~4.6 Gyr"],
+            ],
+            desc: "Our solar system sits in the Orion Spur (Cygnus Arm minor spur), about 26,000 light-years from Sgr A*. The Sun completes one orbit of the galaxy every ~225 million years — called a 'cosmic year' or 'galactic year'.",
+            wiki: "https://en.wikipedia.org/wiki/Milky_Way#Sun_and_solar_system",
+          },
+        });
+      }
+
+      // ── BLACK HOLE ──
+      hotspots.unshift({
+        pos: new THREE.Vector3(0, 0, 0),
+        data: {
+          name: "Sagittarius A*",
+          sub: "Supermassive Black Hole — Galactic Center",
+          rows: [
+            ["mass", "4.154×10⁶ M☉"],
+            ["R_s (Schwarzschild)", "~12.4 million km"],
+            ["distance from Sun", "~26,000 ly (8 kpc)"],
+            ["accretion", "~10⁻⁸ M☉/yr (quiescent)"],
+            ["EHT image", "April 2022"],
+            ["X-ray flares", "every few hours"],
+          ],
+          desc: "Compact radio source at the galactic center. Event horizon shadow ~50 microarcseconds. Periodically flares in X-ray and infrared. Surrounded by a cluster of young S-stars in tight orbits.",
+          wiki: "https://en.wikipedia.org/wiki/Sagittarius_A*",
+        },
+      });
+
+      const bhUniforms = { uT: { value: 0 } };
+      {
+        const N = 22000,
+          verts = [],
+          aAngle = [],
+          aRadius = [],
+          aPhase = [];
+        for (let i = 0; i < N; i++) {
+          const r = 0.18 + Math.pow(Math.random(), 0.6) * 0.54,
+            ang = Math.random() * Math.PI * 2;
+          verts.push(
+            r * Math.cos(ang),
+            (Math.random() - 0.5) * 0.014 * (r / 0.5),
+            r * Math.sin(ang),
+          );
+          aAngle.push(ang);
+          aRadius.push(r);
+          aPhase.push(Math.random() * Math.PI * 2);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(verts, 3),
+        );
+        geo.setAttribute("aAngle", new THREE.Float32BufferAttribute(aAngle, 1));
+        geo.setAttribute(
+          "aRadius",
+          new THREE.Float32BufferAttribute(aRadius, 1),
+        );
+        geo.setAttribute("aPhase", new THREE.Float32BufferAttribute(aPhase, 1));
+        const diskMat = new THREE.ShaderMaterial({
+          uniforms: bhUniforms,
+          vertexShader: `attribute float aAngle,aRadius,aPhase;uniform float uT;varying float vRadius,vAlpha;
+void main(){float omega=0.8/pow(aRadius,1.5);float ang=aAngle+uT*omega;
+vec3 pos=vec3(aRadius*cos(ang),position.y,aRadius*sin(ang));
+float inner=pow(1.0-(aRadius-0.18)/0.54,2.0);
+vAlpha=(0.5+0.5*inner)*(0.75+0.25*sin(uT*2.0+aPhase));vRadius=aRadius;
+gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.0);gl_PointSize=max(0.8,2.8-aRadius*2.8);}`,
+          fragmentShader: `varying float vRadius,vAlpha;
+void main(){vec2 c=gl_PointCoord-0.5;float d=length(c);if(d>0.5)discard;
+float alpha=vAlpha*exp(-d*d*7.0);if(alpha<0.01)discard;
+float t=1.0-(vRadius-0.18)/0.54;
+vec3 col=t<0.5?mix(vec3(1.0,0.3,0.05),vec3(1.0,0.72,0.2),t*2.0):mix(vec3(1.0,0.72,0.2),vec3(1.0,0.96,0.9),(t-0.5)*2.0);
+gl_FragColor=vec4(col,alpha);}`,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        gxGroup.add(new THREE.Points(geo, diskMat));
+        window._diskMat = diskMat;
+      }
+      gxGroup.add(
+        new THREE.Mesh(
+          new THREE.SphereGeometry(0.1, 32, 32),
+          new THREE.MeshBasicMaterial({ color: 0x000000 }),
+        ),
+      );
+      {
+        const ringMat = new THREE.ShaderMaterial({
+          uniforms: bhUniforms,
+          vertexShader: `varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+          fragmentShader: `varying vec2 vUV;uniform float uT;void main(){float d=abs(vUV.x-0.5)*2.0;float a=(1.0-d)*(1.0-d)*0.55*(0.7+0.3*sin(uT*2.0));gl_FragColor=vec4(0.95,0.75,0.4,a);}`,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+        });
+        const rm = new THREE.Mesh(
+          new THREE.RingGeometry(0.1, 0.17, 128),
+          ringMat,
+        );
+        rm.rotation.x = Math.PI / 2;
+        gxGroup.add(rm);
+        window._ringMat = ringMat;
+      }
+
+      // ── JETS ──
+      const jetUniforms = { uT: { value: 0 } };
+      {
+        const verts = [],
+          aT = [],
+          aPhase = [];
+        for (let side = -1; side <= 1; side += 2) {
+          for (let i = 0; i < 3800; i++) {
+            const t = Math.random(),
+              spread = 0.016 + t * 0.06,
+              ang = Math.random() * Math.PI * 2,
+              r = spread * Math.random();
+            verts.push(
+              r * Math.cos(ang),
+              side * (0.12 + t * 1.4),
+              r * Math.sin(ang),
+            );
+            aT.push(t);
+            aPhase.push(Math.random() * Math.PI * 2);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(verts, 3),
+        );
+        geo.setAttribute("aT", new THREE.Float32BufferAttribute(aT, 1));
+        geo.setAttribute("aPhase", new THREE.Float32BufferAttribute(aPhase, 1));
+        const jetMat = new THREE.ShaderMaterial({
+          uniforms: jetUniforms,
+          vertexShader: `attribute float aT,aPhase;uniform float uT;varying float vA,vT;
+void main(){float pulse=0.7+0.3*sin(uT*3.2-aT*7.0+aPhase);
+vA=pow(1.0-aT,0.9)*0.85*pulse;vT=aT;
+gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_PointSize=max(0.6,2.8-aT*2.2);}`,
+          fragmentShader: `varying float vA,vT;
+void main(){vec2 c=gl_PointCoord-0.5;float d=length(c);if(d>0.5)discard;
+float alpha=vA*exp(-d*d*6.0);if(alpha<0.008)discard;
+gl_FragColor=vec4(mix(vec3(1.0,1.0,1.0),vec3(0.15,0.4,1.0),vT),alpha);}`,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        gxGroup.add(new THREE.Points(geo, jetMat));
+        window._jetMat = jetMat;
+      }
+
+      // ── BLOOM ──
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.92, 0.4, 0.77);
+      composer.addPass(bloom);
+
+      // Project 3D point to screen
+      function project3D(v3) {
+        const v = v3.clone().applyMatrix4(gxGroup.matrixWorld).project(camera);
+        return {
+          x: (v.x * 0.5 + 0.5) * W,
+          y: (1 - (v.y * 0.5 + 0.5)) * H,
+          z: v.z,
+        };
+      }
+
+      // Update arm label positions
+      function updateArmLabels() {
+        for (const [id, wpos] of Object.entries(armLabelPos)) {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          const s = project3D(wpos);
+          if (s.z > 1) {
+            el.style.display = "none";
+            continue;
+          }
+          el.style.display = "block";
+          el.style.left = s.x + "px";
+          el.style.top = s.y + "px";
+          el.style.transform = "translate(-50%,-50%)";
+        }
+      }
+
+      // Update solar system marker
+      function updateSSMarker() {
+        const s = project3D(SS_POS);
+        if (s.z > 1) {
+          ssMarkerEl.style.display = "none";
+          return;
+        }
+        ssMarkerEl.style.display = "flex";
+        ssMarkerEl.style.left = s.x + "px";
+        ssMarkerEl.style.top = s.y + "px";
+        ssMarkerEl.style.transform = "translate(-50%,-100%)";
+      }
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        if (autoRot)
+          orbitQ.premultiply(
+            new THREE.Quaternion().setFromAxisAngle(upAxis, 0.0008),
+          );
+        camDist += (tgtDist - camDist) * 0.09;
+        const cp = getCamPos();
+        camera.position.copy(cp);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld();
+        gxGroup.updateMatrixWorld();
+
+        // Differential rotation
+        const posArr = diskPosAttr.array;
+        for (let i = 0; i < N_DISK; i++) {
+          const r = diskRadius[i],
+            omega = diskOmega[i],
+            angle = diskAngle0[i] + t * omega;
+          posArr[i * 3] = r * Math.cos(angle);
+          posArr[i * 3 + 2] = r * Math.sin(angle);
+          posArr[i * 3 + 1] = diskPos0[i * 3 + 1];
+        }
+        diskPosAttr.needsUpdate = true;
+
+        hiiUniforms.uT.value = t;
+        nebulaUniforms.uT.value = t;
+        bhUniforms.uT.value = t;
+        jetUniforms.uT.value = t;
+        if (window._diskMat) window._diskMat.uniforms.uT.value = t;
+        if (window._ringMat) window._ringMat.uniforms.uT.value = t;
+        if (window._nMat) window._nMat.uniforms.uT.value = t;
+        if (window._hiiMat) window._hiiMat.uniforms.uT.value = t;
+        if (window._jetMat) window._jetMat.uniforms.uT.value = t;
+
+        updateArmLabels();
+        updateSSMarker();
+        composer.render();
+      }
+      animate();
+    </script>
+  </body>
+</html>

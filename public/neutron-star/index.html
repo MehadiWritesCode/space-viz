@@ -1,0 +1,1405 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Neutron Star — PSR B0531+21</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Orbitron:wght@400;700;900&display=swap");
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: #00000a;
+        overflow: hidden;
+        font-family: "Space Mono", monospace;
+      }
+      #wrap {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+      }
+      canvas {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+
+      /* ── Theory panel — mobile-first ── */
+      #theory-panel {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(0, 0, 15, 0.97) 0%,
+          rgba(0, 0, 15, 0.85) 80%,
+          transparent 100%
+        );
+        padding: 10px 14px 14px;
+        z-index: 5;
+        border-bottom: 1px solid rgba(80, 140, 255, 0.1);
+        transition:
+          max-height 0.3s,
+          padding-bottom 0.3s;
+        max-height: 50px; /* collapsed by default on mobile */
+        overflow: hidden;
+      }
+      #theory-panel.open {
+        max-height: 300px;
+        padding-bottom: 16px;
+        overflow-y: auto;
+      }
+      #theory-panel h1 {
+        font-family: "Orbitron", sans-serif;
+        font-size: 11px;
+        letter-spacing: 3px;
+        color: rgba(100, 180, 255, 0.9);
+        margin-bottom: 6px;
+        padding-right: 60px;
+      }
+      #theory-panel p {
+        font-size: 11px;
+        line-height: 1.8;
+        color: rgba(140, 180, 240, 0.7);
+      }
+      #theory-toggle {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: none;
+        border: 1px solid rgba(80, 140, 255, 0.25);
+        color: rgba(100, 180, 255, 0.5);
+        font-family: "Space Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 2px;
+        padding: 4px 10px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      #theory-toggle:hover {
+        border-color: rgba(100, 180, 255, 0.6);
+        color: rgba(150, 210, 255, 0.9);
+      }
+
+      /* ── Stats bar — scrollable on mobile ── */
+      #hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 4;
+      }
+      #stats {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        justify-content: flex-start;
+        border-top: 1px solid rgba(80, 140, 255, 0.08);
+        background: linear-gradient(
+          0deg,
+          rgba(0, 0, 15, 0.95) 0%,
+          transparent 100%
+        );
+        padding: 10px 8px 14px;
+        gap: 0;
+        scrollbar-width: none;
+      }
+      #stats::-webkit-scrollbar {
+        display: none;
+      }
+      .stat {
+        text-align: center;
+        padding: 0 14px;
+        flex-shrink: 0;
+        border-right: 1px solid rgba(80, 140, 255, 0.08);
+        cursor: pointer;
+        pointer-events: all;
+        position: relative;
+      }
+      .stat:last-child {
+        border-right: none;
+      }
+      .stat:active {
+        background: rgba(80, 140, 255, 0.07);
+      }
+      .stat .val {
+        font-family: "Orbitron", sans-serif;
+        font-size: 12px;
+        letter-spacing: 1px;
+        color: rgba(120, 210, 255, 0.9);
+      }
+      .stat .lbl {
+        font-size: 8px;
+        letter-spacing: 2px;
+        color: rgba(60, 100, 160, 0.55);
+        margin-top: 3px;
+      }
+      .stat-tip {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(2, 5, 20, 0.98);
+        border: 1px solid rgba(80, 140, 255, 0.28);
+        padding: 10px 12px;
+        width: min(200px, 80vw);
+        font-size: 10px;
+        line-height: 1.7;
+        color: rgba(160, 200, 255, 0.8);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.18s;
+        white-space: normal;
+        text-align: left;
+        z-index: 10;
+      }
+      .stat.tip-open .stat-tip {
+        opacity: 1;
+      }
+
+      /* Hint — hidden on small screens */
+      #hint {
+        display: none;
+      }
+      @media (min-width: 500px) {
+        #hint {
+          display: block;
+          position: absolute;
+          bottom: 82px;
+          right: 18px;
+          font-size: 10px;
+          letter-spacing: 1px;
+          color: rgba(60, 100, 160, 0.35);
+          line-height: 2.2;
+          text-align: right;
+        }
+      }
+
+      /* ── Labels ── */
+      #labels {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 6;
+      }
+      .ldot {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        pointer-events: all;
+        cursor: pointer;
+      }
+      .ldot .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        animation: pdot 2s ease-in-out infinite;
+      }
+      @keyframes pdot {
+        0%,
+        100% {
+          opacity: 0.8;
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.3);
+        }
+      }
+      .ldot .pop {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(2, 5, 22, 0.97);
+        border: 1px solid rgba(80, 140, 255, 0.3);
+        padding: 11px 13px;
+        width: min(210px, 55vw);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.18s;
+      }
+      .ldot.lp .pop {
+        left: auto;
+        right: 16px;
+      }
+      .ldot.pop-open .pop {
+        opacity: 1;
+        pointer-events: all;
+      }
+      .pop-title {
+        font-family: "Orbitron", sans-serif;
+        font-size: 10px;
+        color: rgba(120, 210, 255, 0.95);
+        letter-spacing: 2px;
+        margin-bottom: 6px;
+      }
+      .pop-body {
+        font-size: 10px;
+        line-height: 1.75;
+        color: rgba(140, 180, 240, 0.8);
+      }
+      .pop-row {
+        display: flex;
+        gap: 7px;
+        margin-top: 4px;
+      }
+      .pop-row::before {
+        content: "▸";
+        color: rgba(80, 140, 255, 0.6);
+        flex-shrink: 0;
+      }
+
+      /* ── Compare btn ── */
+      #compare-btn {
+        position: absolute;
+        top: 50%;
+        right: 0;
+        transform: translateY(-50%);
+        background: rgba(2, 5, 22, 0.85);
+        border: 1px solid rgba(80, 140, 255, 0.25);
+        border-right: none;
+        color: rgba(100, 180, 255, 0.6);
+        font-family: "Space Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        padding: 12px 8px;
+        cursor: pointer;
+        pointer-events: all;
+        z-index: 6;
+        transition: all 0.2s;
+        writing-mode: vertical-rl;
+      }
+      #compare-btn:hover,
+      #compare-btn:active {
+        border-color: rgba(100, 180, 255, 0.6);
+        color: rgba(150, 210, 255, 0.9);
+        background: rgba(10, 20, 60, 0.95);
+      }
+
+      /* ── Compare panel — full-width on mobile ── */
+      #compare-panel {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(340px, 100vw);
+        background: rgba(2, 4, 18, 0.98);
+        border-left: 1px solid rgba(80, 140, 255, 0.13);
+        z-index: 7;
+        transform: translateX(100%);
+        transition: transform 0.35s ease;
+        padding: 20px 16px 80px;
+        overflow-y: auto;
+        pointer-events: all;
+        -webkit-overflow-scrolling: touch;
+      }
+      #compare-panel.open {
+        transform: translateX(0);
+      }
+      #compare-panel h2 {
+        font-family: "Orbitron", sans-serif;
+        font-size: 11px;
+        letter-spacing: 3px;
+        color: rgba(100, 180, 255, 0.9);
+        margin-bottom: 4px;
+      }
+      .panel-sub {
+        font-size: 10px;
+        color: rgba(80, 120, 200, 0.5);
+        letter-spacing: 1px;
+        margin-bottom: 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(80, 140, 255, 0.1);
+      }
+      #compare-close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: none;
+        border: none;
+        color: rgba(100, 180, 255, 0.4);
+        cursor: pointer;
+        font-size: 18px;
+        font-family: "Space Mono", monospace;
+        padding: 4px 8px;
+      }
+      #compare-close:hover {
+        color: rgba(150, 210, 255, 0.9);
+      }
+      #sizecanvas-wrap {
+        position: relative;
+        margin-bottom: 16px;
+        border: 1px solid rgba(80, 140, 255, 0.12);
+        background: #000;
+      }
+      #size-canvas {
+        display: block;
+        width: 100%;
+        height: 130px;
+      }
+      .size-labels {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 8px;
+        background: rgba(0, 0, 10, 0.6);
+      }
+      .size-labels span {
+        font-family: "Orbitron", sans-serif;
+        font-size: 8px;
+        letter-spacing: 1px;
+        color: rgba(180, 210, 255, 0.6);
+      }
+      .size-labels span.r {
+        color: rgba(220, 140, 40, 0.6);
+      }
+      .csect {
+        margin-bottom: 16px;
+      }
+      .csect-title {
+        font-family: "Orbitron", sans-serif;
+        font-size: 9px;
+        letter-spacing: 2px;
+        color: rgba(80, 140, 255, 0.6);
+        margin-bottom: 9px;
+      }
+      .crow {
+        margin-bottom: 8px;
+      }
+      .crow-hd {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 3px;
+      }
+      .cname {
+        font-size: 9px;
+        letter-spacing: 1px;
+      }
+      .cname.ns {
+        color: rgba(100, 180, 255, 0.8);
+      }
+      .cname.su {
+        color: rgba(220, 140, 40, 0.8);
+      }
+      .cval {
+        font-family: "Orbitron", sans-serif;
+        font-size: 9px;
+        color: rgba(180, 210, 255, 0.7);
+      }
+      .ctrack {
+        height: 4px;
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .cfill {
+        height: 100%;
+        border-radius: 2px;
+      }
+      .cfill.ns {
+        background: linear-gradient(90deg, #1a3a8a, #60aaff);
+      }
+      .cfill.su {
+        background: linear-gradient(90deg, #7a3500, #ffaa22);
+      }
+      .cnote {
+        font-size: 10px;
+        line-height: 1.75;
+        color: rgba(100, 140, 200, 0.6);
+        margin-top: 6px;
+        padding: 6px 10px;
+        border-left: 2px solid rgba(80, 140, 255, 0.2);
+      }
+
+      /* ── Loading ── */
+      #loading {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #00000a;
+        z-index: 20;
+        transition: opacity 0.8s;
+        gap: 12px;
+      }
+      #loading .lt {
+        font-family: "Orbitron", sans-serif;
+        font-size: 11px;
+        letter-spacing: 4px;
+        color: rgba(100, 180, 255, 0.7);
+        text-align: center;
+        padding: 0 20px;
+      }
+      #loading .lb {
+        width: 200px;
+        height: 1px;
+        background: rgba(80, 140, 255, 0.12);
+        overflow: hidden;
+      }
+      #loading .lf {
+        height: 100%;
+        background: rgba(100, 180, 255, 0.7);
+        width: 0;
+        transition: width 1.5s ease;
+      }
+      #loading .ls {
+        font-size: 9px;
+        letter-spacing: 2px;
+        color: rgba(60, 100, 160, 0.4);
+      }
+      #err-msg {
+        position: absolute;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #00000a;
+        z-index: 25;
+        gap: 12px;
+        color: rgba(100, 180, 255, 0.7);
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-align: center;
+        padding: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="wrap">
+      <div id="loading">
+        <div class="lt">INITIALIZING STELLAR MODEL</div>
+        <div class="lb"><div class="lf" id="lbar"></div></div>
+        <div class="ls">PSR B0531+21 · CRAB PULSAR</div>
+      </div>
+      <div id="err-msg">
+        <div>THREE.JS LOAD FAILED</div>
+        <div
+          style="
+            font-size: 10px;
+            color: rgba(80, 120, 180, 0.5);
+            margin-top: 8px;
+          "
+        >
+          CDN connection error — please reload
+        </div>
+      </div>
+
+      <div id="theory-panel">
+        <button id="theory-toggle">▼ INFO</button>
+        <h1>PSR B0531+21 — Crab Pulsar · Neutron Star</h1>
+        <p>
+          When a massive star (8–20× the Sun) runs out of fuel, it collapses in
+          a
+          <strong style="color: rgba(140, 200, 255, 0.85)">Supernova</strong>
+          explosion. The leftover core becomes a
+          <strong style="color: rgba(140, 200, 255, 0.85)">Neutron Star</strong
+          >: 1.4 solar masses packed into ~11 km radius. Its rapid spin +
+          extreme magnetic field launches twin
+          <strong style="color: rgba(140, 200, 255, 0.85)">jets</strong>, making
+          it a <strong style="color: rgba(140, 200, 255, 0.85)">Pulsar</strong>.
+          Tap <span style="color: rgba(120, 200, 255, 0.9)">●</span> dots for
+          details.
+        </p>
+      </div>
+
+      <div id="hud">
+        <div id="stats">
+          <div class="stat" onclick="this.classList.toggle('tip-open')">
+            <div class="val">1.4 M☉</div>
+            <div class="lbl">MASS</div>
+            <div class="stat-tip">
+              1.4× the Sun's mass packed into a city-sized ball. One teaspoon =
+              ~100 million metric tons.
+            </div>
+          </div>
+          <div class="stat" onclick="this.classList.toggle('tip-open')">
+            <div class="val">~11 km</div>
+            <div class="lbl">RADIUS</div>
+            <div class="stat-tip">
+              Smaller than most cities! Earth's radius is 6,371 km — 580× larger
+              — yet this object outmasses the Sun.
+            </div>
+          </div>
+          <div class="stat" onclick="this.classList.toggle('tip-open')">
+            <div class="val">30 Hz</div>
+            <div class="lbl">SPIN RATE</div>
+            <div class="stat-tip">
+              30 full rotations every second. Earth takes 24 hours for just one.
+              Any ordinary object would fly apart instantly.
+            </div>
+          </div>
+          <div class="stat" onclick="this.classList.toggle('tip-open')">
+            <div class="val">10¹² G</div>
+            <div class="lbl">MAG. FIELD</div>
+            <div class="stat-tip">
+              2 trillion times stronger than Earth's magnetic field. Strong
+              enough to strip electrons from atoms thousands of km away.
+            </div>
+          </div>
+          <div class="stat" onclick="this.classList.toggle('tip-open')">
+            <div class="val">~10⁶ K</div>
+            <div class="lbl">SURFACE TEMP</div>
+            <div class="stat-tip">
+              About 173× hotter than the Sun's surface. Glows in X-ray light,
+              invisible to the naked eye.
+            </div>
+          </div>
+        </div>
+        <div id="hint">drag · rotate<br />scroll · zoom<br />tap ● · info</div>
+      </div>
+
+      <div id="labels">
+        <div class="ldot" id="lj">
+          <div class="dot" style="background: rgba(180, 220, 255, 0.95)"></div>
+          <div class="pop">
+            <div class="pop-title">PULSAR JET</div>
+            <div class="pop-body">
+              <div class="pop-row">
+                Charged particles race along magnetic poles at near light speed.
+              </div>
+              <div class="pop-row">
+                Beam sweeps space like a lighthouse — emits 100,000× Sun's
+                energy.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ldot lp" id="ld">
+          <div
+            class="dot"
+            style="background: rgba(255, 160, 60, 0.95); animation-delay: 0.5s"
+          ></div>
+          <div class="pop">
+            <div class="pop-title">ACCRETION DISK</div>
+            <div class="pop-body">
+              <div class="pop-row">
+                Surrounding gas spirals inward, forming a glowing disk.
+              </div>
+              <div class="pop-row">
+                Friction heats the inner edge to ~10⁷ K — blazing in X-ray
+                light.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ldot" id="lm">
+          <div
+            class="dot"
+            style="background: rgba(80, 120, 255, 0.9); animation-delay: 1s"
+          ></div>
+          <div class="pop">
+            <div class="pop-title">MAGNETIC FIELD LINES</div>
+            <div class="pop-body">
+              <div class="pop-row">
+                A dipole field at 10¹² Gauss — one trillion times Earth's field.
+              </div>
+              <div class="pop-row">
+                Tilted axis causes the pulsed beam and powers the Crab Nebula.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ldot" id="ls">
+          <div
+            class="dot"
+            style="background: rgba(120, 200, 255, 0.95); animation-delay: 1.5s"
+          ></div>
+          <div class="pop">
+            <div class="pop-title">NEUTRON STAR SURFACE</div>
+            <div class="pop-body">
+              <div class="pop-row">
+                Outer crust: crystalline iron lattice, 10 billion times stronger
+                than steel.
+              </div>
+              <div class="pop-row">
+                Interior: pure neutron fluid at nuclear density.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button id="compare-btn">SIZE COMPARE ↔</button>
+
+      <div id="compare-panel">
+        <button id="compare-close">✕</button>
+        <h2>Scale Comparison</h2>
+        <div class="panel-sub">Sun vs Neutron Star — to scale</div>
+        <div id="sizecanvas-wrap">
+          <canvas id="size-canvas"></canvas>
+          <div class="size-labels">
+            <span
+              >● NEUTRON STAR<br /><span
+                style="font-size: 7px; color: rgba(80, 130, 200, 0.5)"
+                >r = 11 km (dot)</span
+              ></span
+            >
+            <span class="r"
+              >SUN ●<br /><span
+                style="font-size: 7px; color: rgba(160, 100, 20, 0.5)"
+                >r = 696,000 km</span
+              ></span
+            >
+          </div>
+        </div>
+        <div class="csect">
+          <div class="csect-title">Radius</div>
+          <div class="crow">
+            <div class="crow-hd">
+              <span class="cname ns">● Neutron Star</span
+              ><span class="cval">11 km</span>
+            </div>
+            <div class="ctrack">
+              <div class="cfill ns" style="width: 0.002%"></div>
+            </div>
+          </div>
+          <div class="crow">
+            <div class="crow-hd">
+              <span class="cname su">● Sun</span
+              ><span class="cval">696,000 km</span>
+            </div>
+            <div class="ctrack">
+              <div class="cfill su" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="cnote">
+            63,000× smaller than the Sun. If the Sun were a basketball, the
+            neutron star would be a grain of sand.
+          </div>
+        </div>
+        <div class="csect">
+          <div class="csect-title">Mass</div>
+          <div class="crow">
+            <div class="crow-hd">
+              <span class="cname ns">● Neutron Star</span
+              ><span class="cval">1.4 M☉</span>
+            </div>
+            <div class="ctrack">
+              <div class="cfill ns" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="crow">
+            <div class="crow-hd">
+              <span class="cname su">● Sun</span
+              ><span class="cval">1.0 M☉</span>
+            </div>
+            <div class="ctrack">
+              <div class="cfill su" style="width: 71%"></div>
+            </div>
+          </div>
+          <div class="cnote">
+            Despite being 63,000× smaller, the neutron star is actually heavier.
+            Density equals that of an atomic nucleus.
+          </div>
+        </div>
+        <div class="csect">
+          <div class="csect-title">Surface Gravity</div>
+          <div class="crow">
+            <div class="crow-hd">
+              <span class="cname ns">● Neutron Star</span
+              ><span class="cval">2×10¹¹ g</span>
+            </div>
+            <div class="ctrack">
+              <div class="cfill ns" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="crow">
+            <div class="crow-hd">
+              <span class="cname su">● Sun</span><span class="cval">28 g</span>
+            </div>
+            <div class="ctrack">
+              <div class="cfill su" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="cnote">
+            7 billion times stronger than the Sun's surface gravity.
+          </div>
+        </div>
+        <div class="csect">
+          <div class="csect-title">Density</div>
+          <div class="crow">
+            <div class="crow-hd">
+              <span class="cname ns">● Neutron Star</span
+              ><span class="cval">~10¹⁷ kg/m³</span>
+            </div>
+            <div class="ctrack">
+              <div class="cfill ns" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="crow">
+            <div class="crow-hd">
+              <span class="cname su">● Sun</span
+              ><span class="cval">1,410 kg/m³</span>
+            </div>
+            <div class="ctrack">
+              <div class="cfill su" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="cnote">
+            100 trillion times denser than the Sun — same density as an atomic
+            nucleus.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      document.addEventListener("DOMContentLoaded", function () {
+        // Theory panel — collapsed by default, tap to open
+        var tOpen = false;
+        document
+          .getElementById("theory-toggle")
+          .addEventListener("click", function () {
+            tOpen = !tOpen;
+            var p = document.getElementById("theory-panel");
+            p.classList.toggle("open", tOpen);
+            document.getElementById("theory-toggle").textContent = tOpen
+              ? "▲ HIDE"
+              : "▼ INFO";
+          });
+
+        // Label dots — tap to toggle on mobile (in addition to hover)
+        document.querySelectorAll(".ldot").forEach(function (dot) {
+          dot.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var wasOpen = dot.classList.contains("pop-open");
+            document.querySelectorAll(".ldot").forEach(function (d) {
+              d.classList.remove("pop-open");
+            });
+            if (!wasOpen) dot.classList.add("pop-open");
+          });
+        });
+        // Close popups when tapping elsewhere
+        document.getElementById("wrap").addEventListener("click", function () {
+          document.querySelectorAll(".ldot").forEach(function (d) {
+            d.classList.remove("pop-open");
+          });
+          document.querySelectorAll(".stat").forEach(function (s) {
+            s.classList.remove("tip-open");
+          });
+        });
+
+        document
+          .getElementById("compare-btn")
+          .addEventListener("click", function () {
+            document.getElementById("compare-panel").classList.toggle("open");
+            if (!sizeInitialized) {
+              sizeInitialized = true;
+              initSizeCanvas();
+            }
+          });
+        document
+          .getElementById("compare-close")
+          .addEventListener("click", function () {
+            document.getElementById("compare-panel").classList.remove("open");
+          });
+
+        setTimeout(function () {
+          document.getElementById("lbar").style.width = "100%";
+        }, 50);
+      });
+
+      var sizeInitialized = false;
+      function initSizeCanvas() {
+        var canvas = document.getElementById("size-canvas");
+        var W = canvas.parentElement.clientWidth || 300;
+        var H = 130;
+        var dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        canvas.style.width = W + "px";
+        canvas.style.height = H + "px";
+        var ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        var sunR = Math.round(H * 0.42);
+        var sunCX = Math.round(W * 0.74),
+          sunCY = Math.round(H * 0.5);
+        var nsCX = Math.round(W * 0.16),
+          nsCY = Math.round(H * 0.5);
+        var elapsed = 0;
+        function drawFrame() {
+          ctx.clearRect(0, 0, W, H);
+          elapsed += 0.016;
+          var pulse = 0.88 + 0.12 * Math.sin(elapsed * 1.2);
+          var glows = [
+            [sunR * 2.2, 0.03],
+            [sunR * 1.65, 0.07],
+            [sunR * 1.3, 0.14],
+            [sunR * 1.08, 0.24],
+          ];
+          for (var i = 0; i < glows.length; i++) {
+            var gr = glows[i][0],
+              ga = glows[i][1];
+            var g = ctx.createRadialGradient(
+              sunCX,
+              sunCY,
+              0,
+              sunCX,
+              sunCY,
+              gr * pulse,
+            );
+            g.addColorStop(0, "rgba(255,200,80," + ga + ")");
+            g.addColorStop(1, "rgba(255,100,10,0)");
+            ctx.beginPath();
+            ctx.arc(sunCX, sunCY, gr * pulse, 0, Math.PI * 2);
+            ctx.fillStyle = g;
+            ctx.fill();
+          }
+          var sg = ctx.createRadialGradient(
+            sunCX - sunR * 0.3,
+            sunCY - sunR * 0.3,
+            0,
+            sunCX,
+            sunCY,
+            sunR,
+          );
+          sg.addColorStop(0, "rgba(255,255,200,1)");
+          sg.addColorStop(0.4, "rgba(255,200,60,1)");
+          sg.addColorStop(0.8, "rgba(230,100,10,1)");
+          sg.addColorStop(1, "rgba(180,50,0,1)");
+          ctx.beginPath();
+          ctx.arc(sunCX, sunCY, sunR, 0, Math.PI * 2);
+          ctx.fillStyle = sg;
+          ctx.fill();
+          var nsp = 0.85 + 0.15 * Math.sin(elapsed * 6.28);
+          var ng = ctx.createRadialGradient(
+            nsCX,
+            nsCY,
+            0,
+            nsCX,
+            nsCY,
+            18 * nsp,
+          );
+          ng.addColorStop(0, "rgba(150,200,255,0.9)");
+          ng.addColorStop(0.35, "rgba(80,140,255,0.5)");
+          ng.addColorStop(1, "rgba(40,80,200,0)");
+          ctx.beginPath();
+          ctx.arc(nsCX, nsCY, 18 * nsp, 0, Math.PI * 2);
+          ctx.fillStyle = ng;
+          ctx.fill();
+          var nd = ctx.createRadialGradient(nsCX, nsCY, 0, nsCX, nsCY, 2.5);
+          nd.addColorStop(0, "rgba(230,245,255,1)");
+          nd.addColorStop(0.5, "rgba(130,190,255,1)");
+          nd.addColorStop(1, "rgba(50,90,210,0.9)");
+          ctx.beginPath();
+          ctx.arc(nsCX, nsCY, 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = nd;
+          ctx.fill();
+          var jetLen = 13 * nsp,
+            ja = 0.35 + 0.25 * Math.sin(elapsed * 6.28);
+          for (var d = -1; d <= 1; d += 2) {
+            var jg = ctx.createLinearGradient(
+              nsCX,
+              nsCY,
+              nsCX,
+              nsCY + d * jetLen,
+            );
+            jg.addColorStop(0, "rgba(180,220,255," + ja + ")");
+            jg.addColorStop(1, "rgba(100,160,255,0)");
+            ctx.beginPath();
+            ctx.moveTo(nsCX - 1.5, nsCY);
+            ctx.lineTo(nsCX + 1.5, nsCY);
+            ctx.lineTo(nsCX + 0.8, nsCY + d * jetLen);
+            ctx.lineTo(nsCX - 0.8, nsCY + d * jetLen);
+            ctx.closePath();
+            ctx.fillStyle = jg;
+            ctx.fill();
+          }
+          ctx.strokeStyle = "rgba(80,120,200,0.18)";
+          ctx.lineWidth = 0.5;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath();
+          ctx.moveTo(nsCX + 10, nsCY);
+          ctx.lineTo(sunCX - sunR - 8, nsCY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "rgba(80,110,180,0.4)";
+          ctx.font = "8px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("sizes shown to scale", W / 2, H - 6);
+          requestAnimationFrame(drawFrame);
+        }
+        drawFrame();
+      }
+
+      function initScene() {
+        try {
+          var wrap = document.getElementById("wrap");
+          var W = wrap.clientWidth,
+            H = wrap.clientHeight;
+          var renderer = new THREE.WebGLRenderer({ antialias: true });
+          renderer.setSize(W, H);
+          renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+          renderer.setClearColor(0x00000a, 1);
+          wrap.insertBefore(renderer.domElement, wrap.firstChild);
+          var scene = new THREE.Scene();
+          var camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 2000);
+          camera.position.set(0, 8, 32);
+          camera.lookAt(0, 0, 0);
+          window.addEventListener("resize", function () {
+            W = wrap.clientWidth;
+            H = wrap.clientHeight;
+            renderer.setSize(W, H);
+            camera.aspect = W / H;
+            camera.updateProjectionMatrix();
+          });
+          // Stars
+          (function () {
+            var N = 6000,
+              pos = new Float32Array(N * 3),
+              col = new Float32Array(N * 3);
+            for (var i = 0; i < N; i++) {
+              var r = 300 + Math.random() * 900,
+                t = Math.random() * Math.PI * 2,
+                p = Math.acos(2 * Math.random() - 1);
+              pos[i * 3] = r * Math.sin(p) * Math.cos(t);
+              pos[i * 3 + 1] = r * Math.cos(p) * 0.3;
+              pos[i * 3 + 2] = r * Math.sin(p) * Math.sin(t);
+              var br = 0.3 + Math.random() * 0.7,
+                sc = Math.random();
+              if (sc < 0.3) {
+                col[i * 3] = 0.5 * br;
+                col[i * 3 + 1] = 0.7 * br;
+                col[i * 3 + 2] = br;
+              } else if (sc < 0.7) {
+                col[i * 3] = br;
+                col[i * 3 + 1] = 0.9 * br;
+                col[i * 3 + 2] = 0.7 * br;
+              } else {
+                col[i * 3] = br;
+                col[i * 3 + 1] = 0.4 * br;
+                col[i * 3 + 2] = 0.2 * br;
+              }
+            }
+            var g = new THREE.BufferGeometry();
+            g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+            scene.add(
+              new THREE.Points(
+                g,
+                new THREE.PointsMaterial({
+                  size: 0.18,
+                  vertexColors: true,
+                  sizeAttenuation: true,
+                }),
+              ),
+            );
+          })();
+          // Nebula
+          (function () {
+            var N = 2000,
+              pos = new Float32Array(N * 3),
+              col = new Float32Array(N * 3);
+            for (var i = 0; i < N; i++) {
+              var r = 18 + Math.random() * 55,
+                t = Math.random() * Math.PI * 2,
+                p = Math.acos(2 * Math.random() - 1);
+              var s = 1 + Math.abs(Math.cos(p)) * 0.8;
+              pos[i * 3] = r * Math.sin(p) * Math.cos(t) * s;
+              pos[i * 3 + 1] = r * Math.cos(p) * (0.4 + Math.random() * 0.3);
+              pos[i * 3 + 2] = r * Math.sin(p) * Math.sin(t) * s;
+              var f = Math.random();
+              if (f < 0.5) {
+                col[i * 3] = 0.7 + Math.random() * 0.3;
+                col[i * 3 + 1] = 0.1;
+                col[i * 3 + 2] = 0.05;
+              } else if (f < 0.8) {
+                col[i * 3] = 0.1;
+                col[i * 3 + 1] = 0.3 + Math.random() * 0.4;
+                col[i * 3 + 2] = 0.8 + Math.random() * 0.2;
+              } else {
+                col[i * 3] = 0.8;
+                col[i * 3 + 1] = 0.5;
+                col[i * 3 + 2] = 0.1;
+              }
+            }
+            var g = new THREE.BufferGeometry();
+            g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+            scene.add(
+              new THREE.Points(
+                g,
+                new THREE.PointsMaterial({
+                  size: 0.5,
+                  vertexColors: true,
+                  sizeAttenuation: true,
+                  transparent: true,
+                  opacity: 0.26,
+                }),
+              ),
+            );
+          })();
+          // Neutron star
+          var starMat = new THREE.ShaderMaterial({
+            uniforms: {
+              uTime: { value: 0 },
+              uLightDir: {
+                value: new THREE.Vector3(1.2, 1.5, 1.8).normalize(),
+              },
+            },
+            vertexShader:
+              "varying vec3 vNormal;varying vec3 vPos;varying vec2 vUV;void main(){vNormal=normalize(normalMatrix*normal);vPos=position;vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+            fragmentShader:
+              "uniform float uTime;uniform vec3 uLightDir;varying vec3 vNormal;varying vec3 vPos;varying vec2 vUV;float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p*=2.1;a*=.5;}return v;}void main(){float diff=max(0.,dot(normalize(vNormal),uLightDir));float distFromEq=abs(vUV.y-.5)*2.;vec3 pole1=normalize(vec3(.25,1.,.1));vec3 pole2=normalize(vec3(-.25,-1.,-.1));float hp1=pow(max(0.,dot(normalize(vPos),pole1)),12.);float hp2=pow(max(0.,dot(normalize(vPos),pole2)),12.);vec2 uv2=vUV*18.+vec2(uTime*.005,0.);float cn=fbm(uv2)*.5+fbm(uv2*2.3+vec2(3.1))*.3;vec3 col=mix(vec3(.04,.10,.40),vec3(.08,.18,.55),distFromEq*.7);col=mix(col,vec3(.02,.06,.28)+cn*vec3(.04,.08,.15),.4);col+=(hp1+hp2)*vec3(.65,.82,1.)*.9;col*=.18+diff*(.82+cn*.18);vec3 vd=normalize(-vPos);col+=pow(max(0.,dot(vNormal,normalize(uLightDir+vd))),180.)*.9*vec3(.7,.85,1.);col+=pow(1.-max(0.,dot(normalize(vNormal),vd)),4.)*vec3(.1,.3,.8)*.55;col+=(hp1+hp2)*vec3(.3,.5,1.)*(.92+.08*sin(uTime*6.28))*.4;gl_FragColor=vec4(col,1.);}",
+          });
+          var starMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(4.5, 128, 128),
+            starMat,
+          );
+          scene.add(starMesh);
+          var atmMat = new THREE.ShaderMaterial({
+            uniforms: { uTime: { value: 0 } },
+            vertexShader:
+              "varying vec3 vN;varying vec3 vP;void main(){vN=normalize(normalMatrix*normal);vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+            fragmentShader:
+              "uniform float uTime;varying vec3 vN;varying vec3 vP;void main(){vec3 v=normalize(-vP);float r=pow(1.-max(0.,dot(vN,v)),3.);gl_FragColor=vec4(mix(vec3(.05,.15,.6),vec3(.15,.4,1.),r),r*.38*(.88+.12*sin(uTime*6.28)));}",
+            transparent: true,
+            side: THREE.BackSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          });
+          scene.add(
+            new THREE.Mesh(new THREE.SphereGeometry(5.5, 64, 64), atmMat),
+          );
+          scene.add(
+            new THREE.Mesh(
+              new THREE.SphereGeometry(7.5, 32, 32),
+              new THREE.ShaderMaterial({
+                uniforms: {},
+                vertexShader:
+                  "varying vec3 vN;varying vec3 vP;void main(){vN=normalize(normalMatrix*normal);vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+                fragmentShader:
+                  "varying vec3 vN;varying vec3 vP;void main(){vec3 v=normalize(-vP);float r=pow(1.-max(0.,dot(vN,v)),5.);gl_FragColor=vec4(.05,.15,.5,r*.15);}",
+                transparent: true,
+                side: THREE.BackSide,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+              }),
+            ),
+          );
+          // Field lines
+          var fieldGroup = new THREE.Group();
+          scene.add(fieldGroup);
+          var fieldMat = new THREE.LineBasicMaterial({
+            color: 0x2255aa,
+            transparent: true,
+            opacity: 0.22,
+            depthWrite: false,
+          });
+          for (var i = 0; i < 14; i++) {
+            var phi = (i / 14) * Math.PI * 2;
+            for (var lat = 1; lat <= 3; lat++) {
+              var pts = [];
+              for (var s = 0; s <= 60; s++) {
+                var th = (Math.PI * s) / 60;
+                var rr =
+                  4.52 * Math.pow(Math.sin(th), 2) * lat +
+                  4.5 * (1 - Math.pow(Math.sin(th), 2));
+                pts.push(
+                  new THREE.Vector3(
+                    rr * Math.sin(th) * Math.cos(phi),
+                    rr * Math.cos(th),
+                    rr * Math.sin(th) * Math.sin(phi),
+                  ),
+                );
+              }
+              fieldGroup.add(
+                new THREE.Line(
+                  new THREE.BufferGeometry().setFromPoints(pts),
+                  fieldMat,
+                ),
+              );
+            }
+          }
+          // Jets
+          function makeJet(dir) {
+            var g = new THREE.Group();
+            var jm = new THREE.ShaderMaterial({
+              uniforms: { uTime: { value: 0 } },
+              vertexShader:
+                "varying vec2 vUV;varying float vY;void main(){vUV=uv;vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+              fragmentShader:
+                "uniform float uTime;varying vec2 vUV;varying float vY;void main(){float r=length(vUV-.5)*2.;float a=smoothstep(1.,.1,r)*(1.-vY/28.)*.55*(.7+.3*sin(uTime*6.28+vY*.3));gl_FragColor=vec4(mix(vec3(.4,.7,1.),vec3(.9,.97,1.),1.-r),a);}",
+              transparent: true,
+              side: THREE.DoubleSide,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            });
+            var cone = new THREE.Mesh(
+              new THREE.CylinderGeometry(2.2, 0.05, 28, 32, 1, true),
+              jm,
+            );
+            cone.position.y = 18.6;
+            g.add(cone);
+            var cm = new THREE.ShaderMaterial({
+              uniforms: { uTime: { value: 0 } },
+              vertexShader:
+                "varying float vY;void main(){vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+              fragmentShader:
+                "uniform float uTime;varying float vY;void main(){gl_FragColor=vec4(.8,.92,1.,(1.-vY/28.)*.7*(.8+.2*sin(uTime*9.)));}",
+              transparent: true,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            });
+            var core = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.18, 0.02, 28, 8),
+              cm,
+            );
+            core.position.y = 18.6;
+            g.add(core);
+            if (dir < 0) g.rotation.z = Math.PI;
+            return { g: g, jm: jm, cm: cm };
+          }
+          var j1 = makeJet(1),
+            j2 = makeJet(-1);
+          scene.add(j1.g);
+          scene.add(j2.g);
+          j1.g.rotation.z = 0.22;
+          j2.g.rotation.z = 0.22;
+          function polarGlow(y) {
+            var m = new THREE.ShaderMaterial({
+              uniforms: { uTime: { value: 0 } },
+              vertexShader:
+                "varying vec3 vN;varying vec3 vP;void main(){vN=normalize(normalMatrix*normal);vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+              fragmentShader:
+                "uniform float uTime;varying vec3 vN;varying vec3 vP;void main(){vec3 v=normalize(-vP);float r=pow(1.-max(0.,dot(vN,v)),2.5);gl_FragColor=vec4(.5,.75,1.,r*.7*(.7+.3*sin(uTime*6.28)));}",
+              transparent: true,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+              side: THREE.BackSide,
+            });
+            var mesh = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 16), m);
+            mesh.position.set(0, y, 0);
+            scene.add(mesh);
+            return { mesh: mesh, m: m };
+          }
+          var pg1 = polarGlow(4.5),
+            pg2 = polarGlow(-4.5);
+          // Disk
+          var diskMat = new THREE.ShaderMaterial({
+            uniforms: { uTime: { value: 0 } },
+            vertexShader:
+              "varying vec3 vPos;void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+            fragmentShader:
+              "uniform float uTime;varying vec3 vPos;float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}void main(){float r=length(vPos.xz);float norm=(r-5.2)/(12.-5.2);if(norm<0.||norm>1.)discard;float ang=atan(vPos.z,vPos.x);float sv=sin(ang*6.+uTime*1.8-norm*8.)*.5+.5;float tv=hash(vec2(ang*4.+uTime*.4,norm*8.))*.4;float b=(1.-norm)*(.5+sv*.3+tv*.2);vec3 col=mix(vec3(.55,.08,.02),vec3(1.,.65,.15),pow(1.-norm,1.8));gl_FragColor=vec4(col,b*smoothstep(0.,.08,norm)*smoothstep(1.,.85,norm)*.72);}",
+            transparent: true,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          });
+          scene.add(
+            new THREE.Mesh(new THREE.RingGeometry(5.2, 12, 180, 4), diskMat),
+          );
+          var dgm = new THREE.ShaderMaterial({
+            uniforms: { uTime: { value: 0 } },
+            vertexShader:
+              "varying vec3 vPos;void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+            fragmentShader:
+              "uniform float uTime;varying vec3 vPos;void main(){float n=(length(vPos.xz)-5.2)/(13.-5.2);gl_FragColor=vec4(1.,.5,.1,(1.-n)*.08*(.8+.2*sin(uTime*2.)));}",
+            transparent: true,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          });
+          scene.add(
+            new THREE.Mesh(new THREE.RingGeometry(5.2, 13, 80, 2), dgm),
+          );
+          var starLight = new THREE.PointLight(0x8ab8ff, 6, 80);
+          scene.add(starLight);
+          scene.add(new THREE.AmbientLight(0x080818, 1));
+          // Camera controls
+          var camTheta = 0.3,
+            camPhi = 1.3,
+            camDist = 32,
+            targetDist = 32;
+          var isDrag = false,
+            lx = 0,
+            ly = 0,
+            autoSpin = true;
+          function updateCam() {
+            camera.position.set(
+              camDist * Math.sin(camPhi) * Math.sin(camTheta),
+              camDist * Math.cos(camPhi),
+              camDist * Math.sin(camPhi) * Math.cos(camTheta),
+            );
+            camera.lookAt(0, 0, 0);
+          }
+          wrap.addEventListener("mousedown", function (e) {
+            isDrag = true;
+            autoSpin = false;
+            lx = e.clientX;
+            ly = e.clientY;
+          });
+          window.addEventListener("mouseup", function () {
+            isDrag = false;
+          });
+          window.addEventListener("mousemove", function (e) {
+            if (!isDrag) return;
+            camTheta -= (e.clientX - lx) * 0.006;
+            camPhi = Math.max(
+              0.1,
+              Math.min(Math.PI - 0.1, camPhi - (e.clientY - ly) * 0.006),
+            );
+            lx = e.clientX;
+            ly = e.clientY;
+          });
+          wrap.addEventListener(
+            "wheel",
+            function (e) {
+              e.preventDefault();
+              targetDist = Math.max(
+                8,
+                Math.min(80, targetDist * (e.deltaY > 0 ? 1.1 : 0.91)),
+              );
+            },
+            { passive: false },
+          );
+          var lTD = 0;
+          wrap.addEventListener(
+            "touchstart",
+            function (e) {
+              if (e.touches.length === 1) {
+                isDrag = true;
+                autoSpin = false;
+                lx = e.touches[0].clientX;
+                ly = e.touches[0].clientY;
+              }
+              if (e.touches.length === 2)
+                lTD = Math.hypot(
+                  e.touches[1].clientX - e.touches[0].clientX,
+                  e.touches[1].clientY - e.touches[0].clientY,
+                );
+            },
+            { passive: true },
+          );
+          wrap.addEventListener(
+            "touchend",
+            function () {
+              isDrag = false;
+            },
+            { passive: true },
+          );
+          wrap.addEventListener(
+            "touchmove",
+            function (e) {
+              e.preventDefault();
+              if (e.touches.length === 1 && isDrag) {
+                camTheta -= (e.touches[0].clientX - lx) * 0.006;
+                camPhi = Math.max(
+                  0.1,
+                  Math.min(
+                    Math.PI - 0.1,
+                    camPhi - (e.touches[0].clientY - ly) * 0.006,
+                  ),
+                );
+                lx = e.touches[0].clientX;
+                ly = e.touches[0].clientY;
+              }
+              if (e.touches.length === 2) {
+                var d = Math.hypot(
+                  e.touches[1].clientX - e.touches[0].clientX,
+                  e.touches[1].clientY - e.touches[0].clientY,
+                );
+                targetDist = Math.max(8, Math.min(80, (targetDist * lTD) / d));
+                lTD = d;
+              }
+            },
+            { passive: false },
+          );
+          var anchors = {
+            lj: new THREE.Vector3(1.5, 18, 0),
+            ld: new THREE.Vector3(9, 1, 0),
+            lm: new THREE.Vector3(-7, 3, 3),
+            ls: new THREE.Vector3(3, 2, 4),
+          };
+          function proj(v3) {
+            var v = v3.clone().project(camera);
+            return { x: ((v.x + 1) / 2) * W, y: ((-v.y + 1) / 2) * H };
+          }
+          var clock = new THREE.Clock(),
+            elapsed = 0;
+          function animate() {
+            requestAnimationFrame(animate);
+            var dt = Math.min(clock.getDelta(), 0.05);
+            elapsed += dt;
+            starMesh.rotation.y += 0.18 * dt;
+            fieldGroup.rotation.y += 0.18 * dt;
+            j1.g.rotation.y += 0.18 * dt;
+            j2.g.rotation.y += 0.18 * dt;
+            diskMat.uniforms.uTime.value = elapsed;
+            dgm.uniforms.uTime.value = elapsed;
+            starMat.uniforms.uTime.value = elapsed;
+            atmMat.uniforms.uTime.value = elapsed;
+            j1.jm.uniforms.uTime.value = elapsed;
+            j2.jm.uniforms.uTime.value = elapsed;
+            j1.cm.uniforms.uTime.value = elapsed;
+            j2.cm.uniforms.uTime.value = elapsed;
+            pg1.m.uniforms.uTime.value = elapsed;
+            pg2.m.uniforms.uTime.value = elapsed;
+            var pulse = 0.85 + 0.15 * Math.sin(elapsed * 6.28);
+            pg1.mesh.scale.setScalar(pulse);
+            pg2.mesh.scale.setScalar(pulse);
+            starLight.intensity = 5.5 + 0.5 * Math.sin(elapsed * 6.28);
+            if (autoSpin) camTheta += 0.0014;
+            camDist += (targetDist - camDist) * 0.08;
+            updateCam();
+            renderer.render(scene, camera);
+            var ids = Object.keys(anchors);
+            for (var k = 0; k < ids.length; k++) {
+              var el = document.getElementById(ids[k]);
+              if (!el) continue;
+              var pp = proj(anchors[ids[k]]);
+              el.style.left = pp.x + "px";
+              el.style.top = pp.y + "px";
+            }
+          }
+          updateCam();
+          document.getElementById("loading").style.opacity = "0";
+          setTimeout(function () {
+            document.getElementById("loading").style.display = "none";
+          }, 900);
+          animate();
+        } catch (e) {
+          console.error("Scene init error:", e);
+          document.getElementById("err-msg").style.display = "flex";
+          document.getElementById("loading").style.display = "none";
+        }
+      }
+      function onThreeError() {
+        document.getElementById("err-msg").style.display = "flex";
+        document.getElementById("loading").style.display = "none";
+      }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      if (typeof THREE !== "undefined") {
+        initScene();
+      } else {
+        window.addEventListener("load", function () {
+          if (typeof THREE !== "undefined") {
+            initScene();
+          } else {
+            onThreeError();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
