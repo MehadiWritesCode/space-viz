@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Galaxy Collision — Toomre Simulation</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        font-family: "Courier New", monospace;
+      }
+      #wrap {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+      }
+      canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: block;
+      }
+      #ui {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 16px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        background: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0.85),
+          transparent
+        );
+      }
+      #legend {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .lbl {
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ldot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      #metrics {
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      #metrics p {
+        font-size: 8px;
+        color: #999;
+        letter-spacing: 1px;
+      }
+      #metrics span {
+        color: #fff;
+      }
+      #btm {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.92), transparent);
+        pointer-events: all;
+      }
+      #panel {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        border-top: 1px solid #1a1a1a;
+      }
+      .pc {
+        padding: 10px 12px;
+        border-right: 1px solid #111;
+      }
+      .pc:last-child {
+        border-right: none;
+      }
+      .pt {
+        font-size: 7px;
+        color: #888;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .pv {
+        font-size: 10px;
+        color: #fff;
+        margin-bottom: 2px;
+      }
+      .pd {
+        font-size: 7px;
+        color: #666;
+        line-height: 1.7;
+      }
+      #crow {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        align-items: center;
+        padding: 8px 0 10px;
+        flex-wrap: wrap;
+      }
+      .cbtn {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid #333;
+        color: #ccc;
+        padding: 4px 14px;
+        cursor: pointer;
+        font-family: "Courier New", monospace;
+        font-size: 8px;
+        letter-spacing: 1px;
+        border-radius: 2px;
+        pointer-events: all;
+      }
+      .cbtn:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: #666;
+      }
+      .cbtn.active {
+        background: rgba(255, 255, 255, 0.18);
+        border-color: #aaa;
+        color: #fff;
+      }
+      #speedv {
+        color: #888;
+        font-size: 8px;
+        min-width: 36px;
+        text-align: center;
+      }
+      #phase {
+        position: absolute;
+        top: 50%;
+        right: 18px;
+        transform: translateY(-50%);
+        text-align: right;
+        pointer-events: none;
+      }
+      #phase p {
+        font-size: 7.5px;
+        color: #555;
+        letter-spacing: 1px;
+        margin-bottom: 3px;
+      }
+      #phaseLbl {
+        font-size: 9px;
+        color: #88aaff;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="wrap">
+      <div id="ui">
+        <div id="topbar">
+          <div id="legend">
+            <div class="lbl">
+              <div class="ldot" style="background: #88aaff"></div>
+              <span style="color: #88aaff">Milky Way — disk galaxy</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #ffaa44"></div>
+              <span style="color: #ffaa44">Andromeda — M31</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #ff4466"></div>
+              <span style="color: #ff4466">starburst — tidal shock</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #44ffcc"></div>
+              <span style="color: #44ffcc">tidal streams — debris</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #cc88ff"></div>
+              <span style="color: #cc88ff">dark matter halo</span>
+            </div>
+          </div>
+          <div id="metrics">
+            <p>mass ratio <span>M₁/M₂ = 1.0</span></p>
+            <p>impact param <span>b = 0.4 R_disk</span></p>
+            <p>relative velocity <span>v = 110 km/s</span></p>
+            <p>merger time <span>~4.5 Gyr</span></p>
+            <p>starburst SFR <span>×10–50 normal</span></p>
+          </div>
+        </div>
+        <div id="phase">
+          <div id="phaseLbl">approach</div>
+          <p style="margin-top: 4px">drag → orbit</p>
+          <p>scroll → zoom</p>
+        </div>
+        <div id="btm">
+          <div id="panel">
+            <div class="pc">
+              <div class="pt">Toomre Model</div>
+              <div class="pv">restricted 3-body</div>
+              <div class="pd">
+                Test-particle disk। Massless stars। Live bulge+halo। N=6000 per
+                galaxy।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Tidal Forces</div>
+              <div class="pv">F_tidal ∝ 1/r³</div>
+              <div class="pd">
+                Differential gravity। Tidal arms form। Bridges connect cores।
+                t_dyn ~ R/σ।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Starburst</div>
+              <div class="pv">SFR ∝ Σ_gas²</div>
+              <div class="pd">
+                Kennicutt-Schmidt law। Shock compression। ULIRG luminosity। AGN
+                triggering।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Dark Matter</div>
+              <div class="pv">NFW profile</div>
+              <div class="pd">
+                ρ∝1/r(1+r)²। Halo drag। Core oscillation। DM stripped first।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Final State</div>
+              <div class="pv">Milkomeda</div>
+              <div class="pd">
+                Elliptical remnant। Stars ejected। SMBH binary। ~T+6 Gyr merger।
+              </div>
+            </div>
+          </div>
+          <div id="crow">
+            <button class="cbtn active" id="btnPlay" onclick="togglePlay()">
+              ▶ PLAY
+            </button>
+            <button class="cbtn" onclick="resetSim()">↺ RESET</button>
+            <button class="cbtn" onclick="changeSpeed(-1)">− SPEED</button>
+            <span id="speedv">1×</span>
+            <button class="cbtn" onclick="changeSpeed(1)">+ SPEED</button>
+            <button class="cbtn" onclick="toggleView()">⊙ VIEW</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+      const wrap = document.getElementById("wrap");
+      let W = wrap.clientWidth,
+        H = wrap.clientHeight;
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(W, H);
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.2 : 2),
+      );
+      renderer.setClearColor(0x000000, 1);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, W / H, 0.01, 5000);
+
+      window.addEventListener("resize", () => {
+        W = wrap.clientWidth;
+        H = wrap.clientHeight;
+        renderer.setSize(W, H);
+        if (composer) composer.setSize(W, H);
+        if (bloom) bloom.resolution.set(W, H);
+        camera.aspect = W / H;
+        camera.updateProjectionMatrix();
+      });
+
+      // camera orbit
+      let orbitQ = new THREE.Quaternion();
+      orbitQ.setFromEuler(new THREE.Euler(-0.38, 0.2, 0));
+      let camDist = 22,
+        tgtDist = 22;
+      let isDrag = false,
+        lX = 0,
+        lY = 0,
+        autoRot = true;
+      const upAxis = new THREE.Vector3(0, 1, 0);
+      function applyDrag(dx, dy) {
+        orbitQ.premultiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            -dx * 0.005,
+          ),
+        );
+        orbitQ.multiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(1, 0, 0),
+            -dy * 0.005,
+          ),
+        );
+      }
+      function getCamPos() {
+        return new THREE.Vector3(0, 0, camDist).applyQuaternion(orbitQ);
+      }
+      wrap.addEventListener("mousedown", (e) => {
+        isDrag = true;
+        autoRot = false;
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      window.addEventListener("mouseup", () => (isDrag = false));
+      window.addEventListener("mousemove", (e) => {
+        if (!isDrag) return;
+        applyDrag(e.clientX - lX, e.clientY - lY);
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      wrap.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          tgtDist *= e.deltaY > 0 ? 1.1 : 0.91;
+          tgtDist = Math.max(3, Math.min(300, tgtDist));
+        },
+        { passive: false },
+      );
+      let lTD = 0,
+        lTX = 0,
+        lTY = 0;
+      wrap.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 1) {
+            isDrag = true;
+            autoRot = false;
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2)
+            lTD = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+        },
+        { passive: true },
+      );
+      wrap.addEventListener("touchend", () => (isDrag = false), {
+        passive: true,
+      });
+      wrap.addEventListener(
+        "touchmove",
+        (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1 && isDrag) {
+            applyDrag(e.touches[0].clientX - lTX, e.touches[0].clientY - lTY);
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+            tgtDist = Math.max(3, Math.min(300, (tgtDist * lTD) / d));
+            lTD = d;
+          }
+        },
+        { passive: false },
+      );
+
+      // stars background
+      {
+        const N = window.innerWidth < 768 ? 9000 : 24000;
+        const p = new Float32Array(N * 3),
+          c = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) {
+          const r = 180 + Math.random() * 800,
+            t = Math.random() * Math.PI * 2,
+            ph = Math.acos(2 * Math.random() - 1);
+          p[i * 3] = r * Math.sin(ph) * Math.cos(t);
+          p[i * 3 + 1] = r * Math.sin(ph) * Math.sin(t);
+          p[i * 3 + 2] = r * Math.cos(ph);
+          const sc = Math.random(),
+            br = 0.3 + Math.random() * 0.7;
+          if (sc < 0.5) {
+            c[i * 3] = 0.7 * br;
+            c[i * 3 + 1] = 0.82 * br;
+            c[i * 3 + 2] = br;
+          } else if (sc < 0.78) {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.92 * br;
+            c[i * 3 + 2] = 0.6 * br;
+          } else {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.35 * br;
+            c[i * 3 + 2] = 0.15 * br;
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+        scene.add(
+          new THREE.Points(
+            g,
+            new THREE.PointsMaterial({
+              size: 0.18,
+              vertexColors: true,
+              sizeAttenuation: true,
+            }),
+          ),
+        );
+      }
+
+      // nebulae
+      function nebula(cx, cy, cz, rx, ry, rz, r, g, b, N, op) {
+        const p = new Float32Array(N * 3),
+          c = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) {
+          const u = Math.random() * Math.PI * 2,
+            v = Math.acos(2 * Math.random() - 1),
+            br = Math.random();
+          p[i * 3] =
+            cx +
+            rx * Math.sin(v) * Math.cos(u) +
+            (Math.random() - 0.5) * rx * 0.6;
+          p[i * 3 + 1] =
+            cy +
+            ry * Math.sin(v) * Math.sin(u) +
+            (Math.random() - 0.5) * ry * 0.6;
+          p[i * 3 + 2] =
+            cz + rz * Math.cos(v) + (Math.random() - 0.5) * rz * 0.6;
+          c[i * 3] = r * br;
+          c[i * 3 + 1] = g * br;
+          c[i * 3 + 2] = b * br;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(p, 3));
+        geo.setAttribute("color", new THREE.BufferAttribute(c, 3));
+        scene.add(
+          new THREE.Points(
+            geo,
+            new THREE.PointsMaterial({
+              size: 0.9,
+              vertexColors: true,
+              sizeAttenuation: true,
+              transparent: true,
+              opacity: op,
+              depthWrite: false,
+            }),
+          ),
+        );
+      }
+      nebula(-180, 80, -120, 90, 55, 70, 0.25, 0.1, 0.9, 6000, 0.2);
+      nebula(160, -60, 100, 70, 40, 55, 0.9, 0.18, 0.04, 5000, 0.18);
+      nebula(30, -100, -200, 55, 30, 45, 0.05, 0.8, 0.55, 3500, 0.17);
+
+      // ── GALAXY SIMULATION ─────────────────────────────────────────────────────────
+      // Toomre restricted N-body: two live point-mass cores + test-particle disk stars
+      const G = 1.0,
+        M1 = 1.0,
+        M2 = 1.0;
+      const NSTARS_EACH = window.innerWidth < 768 ? 2200 : 5000;
+
+      // Orbital parameters (parabolic flyby → eventual merger)
+      // Galaxy 1 = Milky Way (blue), Galaxy 2 = Andromeda (orange)
+      let simTime = 0;
+      let simSpeed = 1;
+      let playing = true;
+      let topView = false;
+
+      // Core positions & velocities (initial conditions: approaching on hyperbolic orbit)
+      let c1 = { x: -9, y: 0.5, z: 0.3, vx: 0.055, vy: -0.008, vz: 0.012 };
+      let c2 = { x: 9, y: -0.5, z: -0.3, vx: -0.055, vy: 0.008, vz: -0.012 };
+
+      // Each galaxy disk particle: position, velocity, ring index
+      function initDisk(cx, cy, cz, vx, vy, vz, tiltX, tiltZ, N) {
+        const pts = [];
+        for (let i = 0; i < N; i++) {
+          const ring = 0.18 + Math.random() * 0.82;
+          const r = 0.5 + ring * 4.2;
+          const ang = Math.random() * Math.PI * 2;
+          const vOrb = Math.sqrt((G * M1) / (r + 0.2));
+          // disk in XZ plane, tilted
+          const cosT = Math.cos(tiltX),
+            sinT = Math.sin(tiltX);
+          const cosZ = Math.cos(tiltZ),
+            sinZ = Math.sin(tiltZ);
+          let px = r * Math.cos(ang),
+            py = (Math.random() - 0.5) * 0.18 * ring,
+            pz = r * Math.sin(ang);
+          // tilt disk
+          let px2 = px,
+            py2 = py * cosT - pz * sinT,
+            pz2 = py * sinT + pz * cosT;
+          let px3 = px2 * cosZ - py2 * sinZ,
+            py3 = px2 * sinZ + py2 * cosZ,
+            pz3 = pz2;
+          // orbital velocity tangential
+          let ovx = -vOrb * Math.sin(ang),
+            ovz = vOrb * Math.cos(ang);
+          let ovx2 = ovx,
+            ovy2 = 0,
+            ovz2 = ovz;
+          let ovx3 = ovx2 * cosT,
+            ovy3 = -ovz2 * sinT,
+            ovz3 = ovx2 * sinT + ovz2 * cosT;
+          pts.push({
+            x: cx + px3,
+            y: cy + py3,
+            z: cz + pz3,
+            vx: vx + ovx3,
+            vy: vy + ovy3,
+            vz: vz + ovz3,
+            ring: ring,
+            alive: true,
+          });
+        }
+        return pts;
+      }
+
+      let disk1 = initDisk(
+        c1.x,
+        c1.y,
+        c1.z,
+        c1.vx,
+        c1.vy,
+        c1.vz,
+        0.28,
+        -0.15,
+        NSTARS_EACH,
+      );
+      let disk2 = initDisk(
+        c2.x,
+        c2.y,
+        c2.z,
+        c2.vx,
+        c2.vy,
+        c2.vz,
+        -0.35,
+        0.2,
+        NSTARS_EACH,
+      );
+
+      // --- geometry buffers ---
+      // galaxy 1 stars (blue-white)
+      const g1pos = new Float32Array(NSTARS_EACH * 3);
+      const g1col = new Float32Array(NSTARS_EACH * 3);
+      const g1geo = new THREE.BufferGeometry();
+      g1geo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(g1pos, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      g1geo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(g1col, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      const g1mat = new THREE.PointsMaterial({
+        size: 0.075,
+        vertexColors: true,
+        sizeAttenuation: true,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+      });
+      scene.add(new THREE.Points(g1geo, g1mat));
+
+      // galaxy 2 stars (orange-yellow)
+      const g2pos = new Float32Array(NSTARS_EACH * 3);
+      const g2col = new Float32Array(NSTARS_EACH * 3);
+      const g2geo = new THREE.BufferGeometry();
+      g2geo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(g2pos, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      g2geo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(g2col, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      const g2mat = new THREE.PointsMaterial({
+        size: 0.075,
+        vertexColors: true,
+        sizeAttenuation: true,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+      });
+      scene.add(new THREE.Points(g2geo, g2mat));
+
+      // starburst / tidal stream particles
+      const NTIDAL = window.innerWidth < 768 ? 800 : 2000;
+      const tidalPos = new Float32Array(NTIDAL * 3);
+      const tidalCol = new Float32Array(NTIDAL * 3);
+      const tidalAge = new Float32Array(NTIDAL);
+      const tidalVel = new Float32Array(NTIDAL * 3);
+      let tidalPtr = 0;
+      const tidalGeo = new THREE.BufferGeometry();
+      tidalGeo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(tidalPos, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      tidalGeo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(tidalCol, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      const tidalMat = new THREE.PointsMaterial({
+        size: 0.18,
+        vertexColors: true,
+        sizeAttenuation: true,
+        transparent: true,
+        opacity: 0.7,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      scene.add(new THREE.Points(tidalGeo, tidalMat));
+
+      // galaxy cores (glowing spheres)
+      const coreMat1 = new THREE.ShaderMaterial({
+        uniforms: { uT: { value: 0 } },
+        vertexShader: `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `uniform float uT;varying vec3 vN;void main(){float rim=pow(1.-abs(dot(vN,vec3(0,0,1))),2.5);float p=0.8+0.2*sin(uT*1.4);gl_FragColor=vec4(0.6,0.75,1.0,rim*p*0.9);}`,
+        transparent: true,
+        side: THREE.FrontSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const coreMesh1 = new THREE.Mesh(
+        new THREE.SphereGeometry(0.38, 32, 32),
+        coreMat1,
+      );
+      scene.add(coreMesh1);
+
+      const coreMat2 = new THREE.ShaderMaterial({
+        uniforms: { uT: { value: 0 } },
+        vertexShader: `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `uniform float uT;varying vec3 vN;void main(){float rim=pow(1.-abs(dot(vN,vec3(0,0,1))),2.5);float p=0.8+0.2*sin(uT*1.7);gl_FragColor=vec4(1.0,0.65,0.2,rim*p*0.9);}`,
+        transparent: true,
+        side: THREE.FrontSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const coreMesh2 = new THREE.Mesh(
+        new THREE.SphereGeometry(0.36, 32, 32),
+        coreMat2,
+      );
+      scene.add(coreMesh2);
+
+      // halo glow rings
+      function makeHaloRing(col, r) {
+        const mat = new THREE.ShaderMaterial({
+          uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(col) } },
+          vertexShader: `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+          fragmentShader: `uniform float uT;uniform vec3 uCol;varying vec3 vN;void main(){float rim=pow(1.-abs(dot(vN,vec3(0,0,1))),6.0);float p=0.6+0.4*sin(uT*0.9);gl_FragColor=vec4(uCol,rim*0.15*p);}`,
+          transparent: true,
+          side: THREE.BackSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        return new THREE.Mesh(new THREE.SphereGeometry(r, 32, 32), mat);
+      }
+      const halo1 = makeHaloRing(0x88aaff, 5.5);
+      const halo2 = makeHaloRing(0xffaa44, 5.2);
+      scene.add(halo1);
+      scene.add(halo2);
+
+      // dark matter halo (purple, larger)
+      const dmMat = new THREE.ShaderMaterial({
+        uniforms: { uT: { value: 0 } },
+        vertexShader: `varying vec3 vN;varying float vLat;void main(){vN=normalize(normalMatrix*normal);vLat=abs(normalize(position).y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `uniform float uT;varying vec3 vN;varying float vLat;void main(){float rim=pow(1.-abs(dot(vN,vec3(0,0,1))),8.0);float p=0.55+0.45*sin(uT*0.5+vLat*4.0);gl_FragColor=vec4(0.55,0.22,0.9,rim*0.08*p);}`,
+        transparent: true,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const dm1 = new THREE.Mesh(new THREE.SphereGeometry(7.5, 32, 32), dmMat);
+      const dm2 = new THREE.Mesh(
+        new THREE.SphereGeometry(7.2, 32, 32),
+        dmMat.clone(),
+      );
+      scene.add(dm1);
+      scene.add(dm2);
+      dm2.material.uniforms = { uT: { value: 0 } };
+      dm2.material.fragmentShader = dmMat.fragmentShader;
+
+      // ── SIMULATION STEP ────────────────────────────────────────────────────────────
+      function grav(px, py, pz, cx, cy, cz, M, eps) {
+        const dx = cx - px,
+          dy = cy - py,
+          dz = cz - pz;
+        const r2 = dx * dx + dy * dy + dz * dz + eps * eps;
+        const r = Math.sqrt(r2);
+        const f = (G * M) / (r2 * r);
+        return [dx * f, dy * f, dz * f];
+      }
+
+      const DT = 0.018;
+      let starburstTimer = 0;
+
+      function stepSim() {
+        // core-core gravity
+        const [ax1, ay1, az1] = grav(
+          c1.x,
+          c1.y,
+          c1.z,
+          c2.x,
+          c2.y,
+          c2.z,
+          M2,
+          0.5,
+        );
+        const [ax2, ay2, az2] = grav(
+          c2.x,
+          c2.y,
+          c2.z,
+          c1.x,
+          c1.y,
+          c1.z,
+          M1,
+          0.5,
+        );
+        c1.vx += ax1 * DT;
+        c1.vy += ay1 * DT;
+        c1.vz += az1 * DT;
+        c2.vx += ax2 * DT;
+        c2.vy += ay2 * DT;
+        c2.vz += az2 * DT;
+        c1.x += c1.vx * DT;
+        c1.y += c1.vy * DT;
+        c1.z += c1.vz * DT;
+        c2.x += c2.vx * DT;
+        c2.y += c2.vy * DT;
+        c2.z += c2.vz * DT;
+
+        // disk star integration (simplified: feel both cores)
+        for (let i = 0; i < NSTARS_EACH; i++) {
+          const s = disk1[i];
+          const [bx1, by1, bz1] = grav(
+            s.x,
+            s.y,
+            s.z,
+            c1.x,
+            c1.y,
+            c1.z,
+            M1,
+            0.35,
+          );
+          const [bx2, by2, bz2] = grav(
+            s.x,
+            s.y,
+            s.z,
+            c2.x,
+            c2.y,
+            c2.z,
+            M2 * 0.35,
+            0.5,
+          );
+          s.vx += (bx1 + bx2) * DT;
+          s.vy += (by1 + by2) * DT;
+          s.vz += (bz1 + bz2) * DT;
+          s.x += s.vx * DT;
+          s.y += s.vy * DT;
+          s.z += s.vz * DT;
+        }
+        for (let i = 0; i < NSTARS_EACH; i++) {
+          const s = disk2[i];
+          const [bx1, by1, bz1] = grav(
+            s.x,
+            s.y,
+            s.z,
+            c2.x,
+            c2.y,
+            c2.z,
+            M2,
+            0.35,
+          );
+          const [bx2, by2, bz2] = grav(
+            s.x,
+            s.y,
+            s.z,
+            c1.x,
+            c1.y,
+            c1.z,
+            M1 * 0.7,
+            0.5,
+          );
+          s.vx += (bx1 + bx2) * DT;
+          s.vy += (by1 + by2) * DT;
+          s.vz += (bz1 + bz2) * DT;
+          s.x += s.vx * DT;
+          s.y += s.vy * DT;
+          s.z += s.vz * DT;
+        }
+
+        // tidal stream / starburst emission near pericenter
+        const sep = Math.sqrt(
+          (c1.x - c2.x) ** 2 + (c1.y - c2.y) ** 2 + (c1.z - c2.z) ** 2,
+        );
+        starburstTimer += DT;
+        const emitRate = sep < 5 ? 0.04 : 0.12;
+        if (starburstTimer > emitRate) {
+          starburstTimer = 0;
+          const nsb = sep < 4 ? 6 : 2;
+          for (let e = 0; e < nsb; e++) {
+            const idx = tidalPtr % NTIDAL;
+            tidalPtr++;
+            const inG1 = Math.random() > 0.5;
+            const src = inG1 ? c1 : c2;
+            const ang2 = Math.random() * Math.PI * 2;
+            const r2 = 0.3 + Math.random() * 2.5;
+            tidalPos[idx * 3] = src.x + r2 * Math.cos(ang2);
+            tidalPos[idx * 3 + 1] = src.y + (Math.random() - 0.5) * 1.5;
+            tidalPos[idx * 3 + 2] = src.z + r2 * Math.sin(ang2);
+            const spd = 0.03 + Math.random() * 0.05;
+            tidalVel[idx * 3] =
+              (inG1 ? c1.vx : c2.vx) + (Math.random() - 0.5) * spd;
+            tidalVel[idx * 3 + 1] =
+              (inG1 ? c1.vy : c2.vy) + (Math.random() - 0.5) * spd;
+            tidalVel[idx * 3 + 2] =
+              (inG1 ? c1.vz : c2.vz) + (Math.random() - 0.5) * spd;
+            tidalAge[idx] = 0;
+            const hot = sep < 4;
+            if (hot) {
+              tidalCol[idx * 3] = 1.0;
+              tidalCol[idx * 3 + 1] = 0.4 + Math.random() * 0.3;
+              tidalCol[idx * 3 + 2] = 0.1;
+            } else if (inG1) {
+              tidalCol[idx * 3] = 0.3 + Math.random() * 0.3;
+              tidalCol[idx * 3 + 1] = 0.6 + Math.random() * 0.3;
+              tidalCol[idx * 3 + 2] = 0.9 + Math.random() * 0.1;
+            } else {
+              tidalCol[idx * 3] = 0.9 + Math.random() * 0.1;
+              tidalCol[idx * 3 + 1] = 0.6 + Math.random() * 0.3;
+              tidalCol[idx * 3 + 2] = 0.1 + Math.random() * 0.2;
+            }
+          }
+        }
+        // age tidal particles
+        for (let i = 0; i < NTIDAL; i++) {
+          tidalAge[i] += DT * 0.22;
+          if (tidalAge[i] > 1) {
+            tidalAge[i] = 0;
+            tidalPos[i * 3] = 9999;
+          }
+          tidalPos[i * 3] += tidalVel[i * 3] * DT;
+          tidalPos[i * 3 + 1] += tidalVel[i * 3 + 1] * DT;
+          tidalPos[i * 3 + 2] += tidalVel[i * 3 + 2] * DT;
+        }
+
+        simTime += DT;
+      }
+
+      // ── UPDATE BUFFERS ─────────────────────────────────────────────────────────────
+      function updateBuffers(t) {
+        const sep = Math.sqrt(
+          (c1.x - c2.x) ** 2 + (c1.y - c2.y) ** 2 + (c1.z - c2.z) ** 2,
+        );
+        const closeness = Math.max(0, 1 - sep / 10);
+        for (let i = 0; i < NSTARS_EACH; i++) {
+          const s = disk1[i];
+          g1pos[i * 3] = s.x;
+          g1pos[i * 3 + 1] = s.y;
+          g1pos[i * 3 + 2] = s.z;
+          const hot = closeness * 0.7 + 0.3;
+          const br = 0.35 + s.ring * 0.65;
+          // blue-white stars, hotter near core
+          g1col[i * 3] = (0.55 + s.ring * 0.35) * br * hot;
+          g1col[i * 3 + 1] = (0.7 + s.ring * 0.25) * br;
+          g1col[i * 3 + 2] = br;
+        }
+        for (let i = 0; i < NSTARS_EACH; i++) {
+          const s = disk2[i];
+          g2pos[i * 3] = s.x;
+          g2pos[i * 3 + 1] = s.y;
+          g2pos[i * 3 + 2] = s.z;
+          const hot = closeness * 0.7 + 0.3;
+          const br = 0.35 + s.ring * 0.65;
+          // orange-yellow stars
+          g2col[i * 3] = br;
+          g2col[i * 3 + 1] = (0.6 + s.ring * 0.3) * br;
+          g2col[i * 3 + 2] = (0.05 + s.ring * 0.2) * br * hot;
+        }
+        g1geo.attributes.position.needsUpdate = true;
+        g1geo.attributes.color.needsUpdate = true;
+        g2geo.attributes.position.needsUpdate = true;
+        g2geo.attributes.color.needsUpdate = true;
+        tidalGeo.attributes.position.needsUpdate = true;
+        tidalGeo.attributes.color.needsUpdate = true;
+
+        coreMesh1.position.set(c1.x, c1.y, c1.z);
+        coreMesh2.position.set(c2.x, c2.y, c2.z);
+        halo1.position.set(c1.x, c1.y, c1.z);
+        halo2.position.set(c2.x, c2.y, c2.z);
+        dm1.position.set(c1.x, c1.y, c1.z);
+        dm2.position.set(c2.x, c2.y, c2.z);
+
+        coreMat1.uniforms.uT.value = t;
+        coreMat2.uniforms.uT.value = t;
+        halo1.material.uniforms.uT.value = t;
+        halo2.material.uniforms.uT.value = t;
+        dmMat.uniforms.uT.value = t;
+        if (dm2.material.uniforms) dm2.material.uniforms.uT.value = t;
+
+        // phase label
+        const phl = document.getElementById("phaseLbl");
+        if (sep > 14) phl.textContent = "approach";
+        else if (sep > 6) phl.textContent = "first passage";
+        else if (sep > 2.5) phl.textContent = "tidal disruption";
+        else phl.textContent = "merging";
+      }
+
+      // ── RENDER ────────────────────────────────────────────────────────────────────
+      let composer, bloom;
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.85, 0.32, 0.82);
+      composer.addPass(bloom);
+
+      const clock = new THREE.Clock();
+      const STEPS_PER_FRAME = 4;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        if (playing) {
+          for (let i = 0; i < STEPS_PER_FRAME * simSpeed; i++) stepSim();
+        }
+        updateBuffers(t);
+
+        if (autoRot)
+          orbitQ.premultiply(
+            new THREE.Quaternion().setFromAxisAngle(upAxis, 0.0008),
+          );
+        camDist += (tgtDist - camDist) * 0.09;
+        const cp = getCamPos();
+        camera.position.copy(cp);
+        camera.lookAt(0, 0, 0);
+        composer.render();
+      }
+      animate();
+
+      // controls
+      window.togglePlay = function () {
+        playing = !playing;
+        document.getElementById("btnPlay").textContent = playing
+          ? "⏸ PAUSE"
+          : "▶ PLAY";
+      };
+      window.resetSim = function () {
+        simTime = 0;
+        c1 = { x: -9, y: 0.5, z: 0.3, vx: 0.055, vy: -0.008, vz: 0.012 };
+        c2 = { x: 9, y: -0.5, z: -0.3, vx: -0.055, vy: 0.008, vz: -0.012 };
+        disk1 = initDisk(
+          c1.x,
+          c1.y,
+          c1.z,
+          c1.vx,
+          c1.vy,
+          c1.vz,
+          0.28,
+          -0.15,
+          NSTARS_EACH,
+        );
+        disk2 = initDisk(
+          c2.x,
+          c2.y,
+          c2.z,
+          c2.vx,
+          c2.vy,
+          c2.vz,
+          -0.35,
+          0.2,
+          NSTARS_EACH,
+        );
+        tidalPtr = 0;
+        for (let i = 0; i < NTIDAL; i++) {
+          tidalPos[i * 3] = 9999;
+          tidalAge[i] = 1;
+        }
+      };
+      window.changeSpeed = function (d) {
+        simSpeed = Math.max(1, Math.min(6, simSpeed + d));
+        document.getElementById("speedv").textContent = simSpeed + "×";
+      };
+      window.toggleView = function () {
+        autoRot = false;
+        if (!topView) {
+          orbitQ.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+          topView = true;
+        } else {
+          orbitQ.setFromEuler(new THREE.Euler(-0.38, 0.2, 0));
+          topView = false;
+        }
+      };
+    </script>
+  </body>
+</html>
