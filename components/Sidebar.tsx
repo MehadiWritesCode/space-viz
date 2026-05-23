@@ -5,15 +5,7 @@ import { PROJECTS } from "../data/projects";
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      style={{
-        padding: "14px 16px 6px",
-        fontSize: 10,
-        letterSpacing: "0.15em",
-        color: "rgba(255,255,255,0.18)",
-        textTransform: "uppercase",
-      }}
-    >
+    <div className="px-4 pt-3.5 pb-1.5 text-[10px] tracking-[0.15em] text-white/40 uppercase">
       {children}
     </div>
   );
@@ -40,84 +32,42 @@ function NavItem({
 }) {
   const inner = (
     <div
-      style={{
-        margin: "1px 8px",
-        borderRadius: 6,
-        cursor: disabled ? "default" : "pointer",
-        position: "relative",
-        opacity: disabled ? 0.3 : 1,
-        background: active ? "rgba(255,255,255,0.06)" : "transparent",
-        transition: "background 0.15s",
-      }}
-      onMouseEnter={(e) => {
-        if (!disabled && !active)
-          (e.currentTarget as HTMLElement).style.background =
-            "rgba(255,255,255,0.04)";
-      }}
-      onMouseLeave={(e) => {
-        if (!active)
-          (e.currentTarget as HTMLElement).style.background = "transparent";
-      }}
+      className={`
+        mx-2 my-px rounded-md relative transition-colors duration-150
+        ${disabled ? "opacity-40 cursor-default" : "cursor-pointer"}
+        ${active ? "bg-white/[0.06]" : "bg-transparent hover:bg-white/[0.04]"}
+      `}
     >
       {active && (
         <div
-          style={{
-            position: "absolute",
-            left: 0,
-            top: "20%",
-            bottom: "20%",
-            width: 2,
-            borderRadius: "0 2px 2px 0",
-            background: color,
-          }}
+          className="absolute left-0 top-[20%] bottom-[20%] w-0.5 rounded-r-sm"
+          style={{ background: color }}
         />
       )}
-      <div
-        style={{
-          padding: "9px 12px 9px 14px",
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
+      <div className="px-3 py-[9px] pl-3.5 flex items-center gap-2.5">
         <span
-          style={{
-            fontSize: 14,
-            width: 18,
-            textAlign: "center",
-            flexShrink: 0,
-            color: active ? color : "rgba(255,255,255,0.25)",
-            transition: "color 0.15s",
-          }}
+          className="text-sm w-[18px] text-center shrink-0 transition-colors duration-150"
+          style={{ color: active ? color : "rgba(255,255,255,0.5)" }}
         >
           {icon}
         </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="flex-1 min-w-0">
           <div
+            className="text-xs font-medium tracking-[0.02em] truncate"
             style={{
-              fontSize: 12,
-              fontWeight: 500,
-              letterSpacing: "0.02em",
               color: active
-                ? "rgba(255,255,255,0.9)"
-                : "rgba(255,255,255,0.45)",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
+                ? "rgba(255,255,255,0.95)"
+                : "rgba(255,255,255,0.7)",
             }}
           >
             {title}
           </div>
           <div
+            className="text-[11px] mt-px truncate"
             style={{
-              fontSize: 11,
-              marginTop: 1,
               color: active
-                ? "rgba(255,255,255,0.35)"
-                : "rgba(255,255,255,0.2)",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
+                ? "rgba(255,255,255,0.5)"
+                : "rgba(255,255,255,0.38)",
             }}
           >
             {sub}
@@ -125,16 +75,11 @@ function NavItem({
         </div>
         {badge && (
           <div
+            className="text-[9px] tracking-[0.08em] px-1.5 py-0.5 rounded-[3px] whitespace-nowrap shrink-0 border"
             style={{
-              fontSize: 9,
-              letterSpacing: "0.08em",
-              padding: "2px 6px",
-              borderRadius: 3,
-              whiteSpace: "nowrap",
-              flexShrink: 0,
-              border: `1px solid ${active ? color + "40" : "rgba(255,255,255,0.08)"}`,
+              borderColor: active ? color + "40" : "rgba(255,255,255,0.15)",
               background: active ? color + "18" : "transparent",
-              color: active ? color : "rgba(255,255,255,0.2)",
+              color: active ? color : "rgba(255,255,255,0.45)",
             }}
           >
             {badge}
@@ -146,7 +91,7 @@ function NavItem({
 
   if (disabled) return inner;
   return (
-    <Link href={href} style={{ textDecoration: "none", display: "block" }}>
+    <Link href={href} className="no-underline block">
       {inner}
     </Link>
   );
@@ -156,68 +101,22 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   const path = usePathname();
 
   return (
-    <aside
-      style={{
-        width: 240,
-        minWidth: 240,
-        height: "100vh",
-        background: "#06070f",
-        borderRight: "1px solid rgba(255,255,255,0.06)",
-        display: "flex",
-        flexDirection: "column",
-        position: "relative",
-        zIndex: 10,
-      }}
-    >
+    <aside className="w-60 min-w-[240px] h-screen bg-[#06070f] border-r border-white/[0.06] flex flex-col relative z-10">
       {/* HEADER */}
-      <div
-        style={{
-          padding: "20px 16px 16px",
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-        }}
-      >
+      <div className="px-4 pt-5 pb-4 border-b border-white/[0.06] flex items-start justify-between">
         <div>
-          <div
-            style={{
-              fontSize: 10,
-              letterSpacing: "0.3em",
-              color: "rgba(255,255,255,0.12)",
-              textTransform: "uppercase",
-              marginBottom: 4,
-            }}
-          >
+          <div className="text-[10px] tracking-[0.3em] text-white/40 uppercase mb-1">
             Space Viz
           </div>
-          <div
-            style={{
-              fontSize: 11,
-              color: "rgba(255,255,255,0.25)",
-              letterSpacing: "0.05em",
-            }}
-          >
+          <div className="text-[11px] text-white/55 tracking-[0.05em]">
             Interactive Astrophysics
           </div>
         </div>
 
-        {/* Mobile close button — শুধু onClose থাকলে দেখাবে */}
         {onClose && (
           <button
             onClick={onClose}
-            style={{
-              background: "none",
-              border: "1px solid rgba(255,255,255,0.1)",
-              color: "rgba(255,255,255,0.4)",
-              fontSize: 14,
-              cursor: "pointer",
-              padding: "3px 8px",
-              borderRadius: 5,
-              lineHeight: 1,
-              flexShrink: 0,
-              marginTop: 2,
-            }}
+            className="bg-transparent border border-white/20 text-white/60 text-sm cursor-pointer px-2 py-0.5 rounded-[5px] leading-none shrink-0 mt-0.5 hover:border-white/40 hover:text-white/90 transition-all duration-150"
           >
             ✕
           </button>
@@ -225,7 +124,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
       </div>
 
       {/* NAV */}
-      <nav style={{ flex: 1, overflowY: "auto", paddingBottom: 12 }}>
+      <nav className="flex-1 overflow-y-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <SectionLabel>Overview</SectionLabel>
         <NavItem
           href="/viz"
@@ -249,22 +148,76 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
           />
         ))}
         <SectionLabel>Coming Soon</SectionLabel>
+        {PROJECTS.filter((p) => p.status !== "live").map((p) => (
+          <NavItem
+            key={p.id}
+            href={`/viz/${p.id}`}
+            active={false}
+            icon={p.icon}
+            title={p.title}
+            sub={p.subtitle}
+            color={p.color}
+            badge={p.tags[0]}
+            disabled
+          />
+        ))}
       </nav>
 
       {/* FOOTER */}
-      <div
-        style={{
-          padding: "12px 16px",
-          borderTop: "1px solid rgba(255,255,255,0.06)",
-          fontSize: 10,
-          color: "rgba(255,255,255,0.15)",
-          letterSpacing: "0.08em",
-          lineHeight: 2,
-        }}
-      >
-        Next.js · Three.js · GLSL
-        <br />
-        {new Date().getFullYear()} · Space Viz Portfolio
+      <div className="px-4 py-4 border-t border-white/[0.06] flex flex-col gap-3">
+        {/* Made by */}
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[9px] tracking-[0.15em] text-white/25 uppercase">
+            Made by
+          </span>
+          <span className="text-[11px] text-white/70 tracking-[0.03em] font-medium">
+            Md. Mehadi Hasan
+          </span>
+        </div>
+
+        {/* Social links */}
+        <div className="flex items-center gap-2">
+          <Link
+            href="https://github.com/MehadiWritesCode"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center w-7 h-7 rounded border border-white/[0.1] text-white/40 hover:text-white/80 hover:border-white/25 transition-all duration-150 no-underline"
+            title="GitHub"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.741 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
+            </svg>
+          </Link>
+
+          <Link
+            href="https://www.facebook.com/share/1X5S7i4PHW/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center w-7 h-7 rounded border border-white/[0.1] text-white/40 hover:text-white/80 hover:border-white/25 transition-all duration-150 no-underline"
+            title="Facebook"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.235 2.686.235v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.269h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
+            </svg>
+          </Link>
+
+          <Link
+            href="https://www.linkedin.com/in/mehadi-hasan-4476b1392/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center w-7 h-7 rounded border border-white/[0.1] text-white/40 hover:text-white/80 hover:border-white/25 transition-all duration-150 no-underline"
+            title="LinkedIn"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+            </svg>
+          </Link>
+        </div>
+
+        {/* Copyright */}
+        <div className="text-[9px] text-white/40 tracking-[0.08em]">
+          © {new Date().getFullYear()} Space-Viz
+        </div>
       </div>
     </aside>
   );

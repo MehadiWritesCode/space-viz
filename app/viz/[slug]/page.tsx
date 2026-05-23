@@ -13,31 +13,13 @@ export default async function VizPage({
   if (!project) notFound();
 
   return (
-    <div
-      style={{
-        display: "flex",
-        width: "100%",
-        height: "100%",
-        overflow: "hidden",
-        minWidth: 0,
-        minHeight: 0,
-      }}
-    >
+    <div className="flex w-full h-full overflow-hidden min-w-0 min-h-0">
       <DetailPanel project={project} />
       {project.status === "live" ? (
         <VizFrame src={`/${project.id}/index.html`} title={project.title} />
       ) : (
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <p style={{ color: "rgba(255,255,255,0.2)", fontSize: 14 }}>
-            Coming Soon
-          </p>
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-sm text-white/20">Coming Soon</p>
         </div>
       )}
     </div>

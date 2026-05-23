@@ -10,12 +10,7 @@ export default function VizFrame({
     <iframe
       src={src}
       title={title}
-      style={{
-        display: "block",
-        width: "100%",
-        height: "100%",
-        border: "none",
-      }}
+      className="block w-full h-full border-none"
       sandbox="allow-scripts allow-same-origin"
     />
   );

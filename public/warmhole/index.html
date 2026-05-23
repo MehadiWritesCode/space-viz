@@ -1,0 +1,1332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wormhole — Einstein-Rosen Bridge</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        font-family: "Courier New", monospace;
+      }
+      #wrap {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+      }
+      canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: block;
+      }
+      #ui {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #topbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 16px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent);
+      }
+      #title-block {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      #title-block h1 {
+        font-size: 13px;
+        letter-spacing: 5px;
+        color: #aaddff;
+        text-transform: uppercase;
+      }
+      #title-block p {
+        font-size: 8px;
+        color: #556;
+        letter-spacing: 2px;
+      }
+      #legend {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .lbl {
+        font-size: 8px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #888;
+      }
+      .ldot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      #metrics {
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      #metrics p {
+        font-size: 8px;
+        color: #556;
+        letter-spacing: 1px;
+      }
+      #metrics span {
+        color: #aaddff;
+      }
+      #phase {
+        position: absolute;
+        top: 50%;
+        right: 16px;
+        transform: translateY(-50%);
+        text-align: right;
+        pointer-events: none;
+      }
+      #phaseLbl {
+        font-size: 9px;
+        color: #66ccff;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+      }
+      #phase p {
+        font-size: 7px;
+        color: #445;
+        letter-spacing: 1px;
+        margin-top: 4px;
+      }
+      #btm {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.92), transparent);
+        pointer-events: all;
+      }
+      #panel {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        border-top: 1px solid #111;
+      }
+      .pc {
+        padding: 10px 12px;
+        border-right: 1px solid #0a0a0a;
+      }
+      .pc:last-child {
+        border-right: none;
+      }
+      .pt {
+        font-size: 7px;
+        color: #557;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .pv {
+        font-size: 10px;
+        color: #aaddff;
+        margin-bottom: 2px;
+      }
+      .pd {
+        font-size: 7px;
+        color: #445;
+        line-height: 1.7;
+      }
+      #crow {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        align-items: center;
+        padding: 8px 0 10px;
+        flex-wrap: wrap;
+      }
+      .cbtn {
+        background: rgba(100, 180, 255, 0.07);
+        border: 1px solid #223;
+        color: #99bbdd;
+        padding: 4px 14px;
+        cursor: pointer;
+        font-family: "Courier New", monospace;
+        font-size: 8px;
+        letter-spacing: 1px;
+        border-radius: 2px;
+        pointer-events: all;
+        transition: all 0.2s;
+      }
+      .cbtn:hover {
+        background: rgba(100, 180, 255, 0.15);
+        border-color: #446;
+        color: #cceeff;
+      }
+      .cbtn.active {
+        background: rgba(100, 180, 255, 0.2);
+        border-color: #66aacc;
+        color: #cceeff;
+      }
+      #speedv {
+        color: #557;
+        font-size: 8px;
+        min-width: 36px;
+        text-align: center;
+      }
+      #traversal {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse at center,
+          transparent 30%,
+          rgba(0, 80, 180, 0.18) 100%
+        );
+        opacity: 0;
+        transition: opacity 0.5s;
+      }
+      #traversal.active {
+        opacity: 1;
+      }
+      /* Theme switcher */
+      #themebar {
+        position: absolute;
+        top: 50%;
+        left: 12px;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        pointer-events: all;
+      }
+      .tbtn {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 1px solid #333;
+        cursor: pointer;
+        transition: transform 0.2s;
+      }
+      .tbtn:hover {
+        transform: scale(1.3);
+      }
+      .tbtn.active {
+        border: 2px solid #fff;
+      }
+      /* Sound indicator */
+      #soundInd {
+        position: absolute;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 7px;
+        letter-spacing: 2px;
+        color: #335;
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .bar {
+        width: 2px;
+        background: #44aaff;
+        border-radius: 1px;
+        animation: pulse 0.6s ease-in-out infinite alternate;
+      }
+      .bar:nth-child(2) {
+        animation-delay: 0.1s;
+        height: 6px;
+      }
+      .bar:nth-child(3) {
+        animation-delay: 0.2s;
+        height: 10px;
+      }
+      .bar:nth-child(4) {
+        animation-delay: 0.3s;
+        height: 7px;
+      }
+      .bar:nth-child(5) {
+        animation-delay: 0.4s;
+        height: 4px;
+      }
+      @keyframes pulse {
+        from {
+          opacity: 0.3;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      #soundInd.muted .bar {
+        animation: none;
+        opacity: 0.2;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="wrap">
+      <div id="traversal"></div>
+      <div id="ui">
+        <div id="topbar">
+          <div id="title-block">
+            <h1>Wormhole</h1>
+            <p>Einstein — Rosen Bridge · Morris — Thorne Metric</p>
+          </div>
+          <div id="legend">
+            <div class="lbl">
+              <div class="ldot" style="background: #44aaff"></div>
+              <span style="color: #44aaff">throat — minimal surface</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #cc66ff"></div>
+              <span style="color: #cc66ff">exotic matter shell</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #ffcc44"></div>
+              <span style="color: #ffcc44">Hawking radiation</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #44ffcc"></div>
+              <span style="color: #44ffcc">infalling photons</span>
+            </div>
+            <div class="lbl">
+              <div class="ldot" style="background: #ff4488"></div>
+              <span style="color: #ff4488">tidal force vectors</span>
+            </div>
+          </div>
+          <div id="metrics">
+            <p>throat radius <span>r₀ = 2.4 AU</span></p>
+            <p>exotic matter <span>ρ &lt; 0 (NEC violated)</span></p>
+            <p>traversal time <span>~seconds (local)</span></p>
+            <p>tidal stress <span>~10⁶ N/m²</span></p>
+            <p>spacetime curvature <span>K ∝ 1/r₀²</span></p>
+          </div>
+        </div>
+
+        <div id="soundInd" class="muted">
+          <span>SND</span>
+          <div class="bar" style="height: 4px"></div>
+          <div class="bar" style="height: 6px"></div>
+          <div class="bar" style="height: 10px"></div>
+          <div class="bar" style="height: 7px"></div>
+          <div class="bar" style="height: 4px"></div>
+        </div>
+
+        <!-- Theme switcher -->
+        <div id="themebar">
+          <div
+            class="tbtn active"
+            style="background: #1144aa"
+            onclick="setTheme('blue')"
+            title="Blue Nebula"
+          ></div>
+          <div
+            class="tbtn"
+            style="background: #aa1144"
+            onclick="setTheme('crimson')"
+            title="Crimson Void"
+          ></div>
+          <div
+            class="tbtn"
+            style="background: #11aa66"
+            onclick="setTheme('emerald')"
+            title="Emerald Rift"
+          ></div>
+          <div
+            class="tbtn"
+            style="background: #aaaa11"
+            onclick="setTheme('gold')"
+            title="Golden Singularity"
+          ></div>
+          <div
+            class="tbtn"
+            style="background: #661188"
+            onclick="setTheme('violet')"
+            title="Violet Storm"
+          ></div>
+        </div>
+
+        <div id="phase">
+          <div id="phaseLbl">stable</div>
+          <p>drag → orbit</p>
+          <p>scroll → zoom</p>
+          <p>TRAVEL → traverse</p>
+        </div>
+
+        <div id="btm">
+          <div id="panel">
+            <div class="pc">
+              <div class="pt">Metric</div>
+              <div class="pv">Morris-Thorne</div>
+              <div class="pd">
+                ds²=−dt²+dl²+(r₀²+l²)dΩ²। Traversable। No horizon।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Exotic Matter</div>
+              <div class="pv">ρ &lt; 0</div>
+              <div class="pd">
+                Negative energy। Casimir effect। Throat stabilization। NEC
+                violation।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Photon Path</div>
+              <div class="pv">geodesic bend</div>
+              <div class="pd">
+                Light spirals inward। Blueshifts at throat। Redshifts on exit।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Tidal Forces</div>
+              <div class="pv">F ∝ r₀⁻²</div>
+              <div class="pd">
+                Stretching radially। Compressing laterally। Spaghettification
+                risk।
+              </div>
+            </div>
+            <div class="pc">
+              <div class="pt">Exit Universe</div>
+              <div class="pv">Parallel sheet</div>
+              <div class="pd">
+                Same spacetime। Different region। Or parallel universe। CTC
+                possible।
+              </div>
+            </div>
+          </div>
+          <div id="crow">
+            <button class="cbtn active" id="btnPlay" onclick="togglePlay()">
+              ⏸ PAUSE
+            </button>
+            <button class="cbtn" onclick="resetCam()">↺ RESET</button>
+            <button class="cbtn" onclick="changeSpeed(-1)">− SPEED</button>
+            <span id="speedv">1×</span>
+            <button class="cbtn" onclick="changeSpeed(1)">+ SPEED</button>
+            <button class="cbtn" onclick="startTraversal()">⟶ TRAVEL</button>
+            <button class="cbtn" onclick="toggleView()">⊙ VIEW</button>
+            <button class="cbtn" id="btnSound" onclick="toggleSound()">
+              ♪ SOUND ON
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+      const wrap = document.getElementById("wrap");
+      let W = wrap.clientWidth,
+        H = wrap.clientHeight;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(W, H);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x000000, 1);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, W / H, 0.01, 3000);
+
+      window.addEventListener("resize", () => {
+        W = wrap.clientWidth;
+        H = wrap.clientHeight;
+        renderer.setSize(W, H);
+        composer.setSize(W, H);
+        bloom.resolution.set(W, H);
+        camera.aspect = W / H;
+        camera.updateProjectionMatrix();
+      });
+
+      // ── THEMES ──────────────────────────────────────────────────────────────
+      const THEMES = {
+        blue: {
+          throat: [0.2, 0.6, 1.0],
+          exotic: [0.4, 0.2, 1.0],
+          hawk: [1.0, 0.75, 0.2],
+          ring: [0.3, 0.75, 1.0],
+          ring2: [0.5, 0.3, 1.0],
+          grid: 0x112244,
+          bloom: 1.1,
+        },
+        crimson: {
+          throat: [1.0, 0.2, 0.3],
+          exotic: [1.0, 0.1, 0.4],
+          hawk: [1.0, 0.5, 0.1],
+          ring: [1.0, 0.3, 0.2],
+          ring2: [0.8, 0.1, 0.3],
+          grid: 0x441122,
+          bloom: 1.2,
+        },
+        emerald: {
+          throat: [0.1, 1.0, 0.5],
+          exotic: [0.1, 0.8, 0.4],
+          hawk: [0.8, 1.0, 0.1],
+          ring: [0.2, 1.0, 0.5],
+          ring2: [0.1, 0.7, 0.3],
+          grid: 0x112211,
+          bloom: 1.0,
+        },
+        gold: {
+          throat: [1.0, 0.8, 0.1],
+          exotic: [1.0, 0.5, 0.0],
+          hawk: [1.0, 0.9, 0.3],
+          ring: [1.0, 0.85, 0.2],
+          ring2: [0.9, 0.6, 0.1],
+          grid: 0x332200,
+          bloom: 1.15,
+        },
+        violet: {
+          throat: [0.7, 0.1, 1.0],
+          exotic: [0.9, 0.0, 1.0],
+          hawk: [0.8, 0.2, 1.0],
+          ring: [0.6, 0.1, 1.0],
+          ring2: [0.8, 0.0, 0.9],
+          grid: 0x220033,
+          bloom: 1.3,
+        },
+      };
+      let currentTheme = "blue";
+
+      window.setTheme = function (name) {
+        currentTheme = name;
+        document
+          .querySelectorAll(".tbtn")
+          .forEach((b) => b.classList.remove("active"));
+        event.target.classList.add("active");
+        applyTheme(name);
+      };
+
+      function applyTheme(name) {
+        const t = THEMES[name];
+        // Update grid
+        gridLines.material.color.setHex(t.grid);
+        bloom.strength = t.bloom;
+        // Update ring colors via uniforms
+        throatRing.material.uniforms.uCol.value.set(...t.ring);
+        ring2.material.uniforms.uCol.value.set(...t.ring2);
+        // Particle colors will update on next spawn
+      }
+
+      // ── CAMERA ───────────────────────────────────────────────────────────────
+      let orbitQ = new THREE.Quaternion();
+      orbitQ.setFromEuler(new THREE.Euler(-0.3, 0.4, 0));
+      let camDist = 18,
+        tgtDist = 18;
+      let isDrag = false,
+        lX = 0,
+        lY = 0,
+        autoRot = true;
+      const upAxis = new THREE.Vector3(0, 1, 0);
+
+      function applyDrag(dx, dy) {
+        orbitQ.premultiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            -dx * 0.005,
+          ),
+        );
+        orbitQ.multiply(
+          new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(1, 0, 0),
+            -dy * 0.005,
+          ),
+        );
+      }
+      function getCamPos() {
+        return new THREE.Vector3(0, 0, camDist).applyQuaternion(orbitQ);
+      }
+
+      wrap.addEventListener("mousedown", (e) => {
+        isDrag = true;
+        autoRot = false;
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      window.addEventListener("mouseup", () => (isDrag = false));
+      window.addEventListener("mousemove", (e) => {
+        if (!isDrag) return;
+        applyDrag(e.clientX - lX, e.clientY - lY);
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      wrap.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          tgtDist *= e.deltaY > 0 ? 1.1 : 0.91;
+          tgtDist = Math.max(3, Math.min(200, tgtDist));
+        },
+        { passive: false },
+      );
+
+      let lTD = 0,
+        lTX = 0,
+        lTY = 0;
+      wrap.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 1) {
+            isDrag = true;
+            autoRot = false;
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2)
+            lTD = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+        },
+        { passive: true },
+      );
+      wrap.addEventListener("touchend", () => (isDrag = false), {
+        passive: true,
+      });
+      wrap.addEventListener(
+        "touchmove",
+        (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1 && isDrag) {
+            applyDrag(e.touches[0].clientX - lTX, e.touches[0].clientY - lTY);
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+            tgtDist = Math.max(3, Math.min(200, (tgtDist * lTD) / d));
+            lTD = d;
+          }
+        },
+        { passive: false },
+      );
+
+      // ── BACKGROUND STARS ──────────────────────────────────────────────────
+      {
+        const N = 22000;
+        const p = new Float32Array(N * 3),
+          c = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) {
+          const r = 200 + Math.random() * 700;
+          const t = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          p[i * 3] = r * Math.sin(ph) * Math.cos(t);
+          p[i * 3 + 1] = r * Math.sin(ph) * Math.sin(t);
+          p[i * 3 + 2] = r * Math.cos(ph);
+          const sc = Math.random(),
+            br = 0.3 + Math.random() * 0.7;
+          if (sc < 0.5) {
+            c[i * 3] = 0.6 * br;
+            c[i * 3 + 1] = 0.75 * br;
+            c[i * 3 + 2] = br;
+          } else if (sc < 0.75) {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.9 * br;
+            c[i * 3 + 2] = 0.55 * br;
+          } else {
+            c[i * 3] = br;
+            c[i * 3 + 1] = 0.3 * br;
+            c[i * 3 + 2] = 0.1 * br;
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+        scene.add(
+          new THREE.Points(
+            g,
+            new THREE.PointsMaterial({
+              size: 0.14,
+              vertexColors: true,
+              sizeAttenuation: true,
+            }),
+          ),
+        );
+      }
+
+      // ── WORMHOLE THROAT ───────────────────────────────────────────────────
+      const R0 = 2.4;
+      const THROAT_SEGS_U = 80,
+        THROAT_SEGS_V = 60;
+
+      function wormholePoint(u, v) {
+        const l = v * 12;
+        const r = Math.sqrt(R0 * R0 + l * l);
+        const x = r * Math.cos(u),
+          y = r * Math.sin(u);
+        const sign = l >= 0 ? 1 : -1;
+        const z = sign * 2.2 * (Math.sqrt(Math.abs(l) + R0) - Math.sqrt(R0));
+        return new THREE.Vector3(x, z, y);
+      }
+
+      const whPositions = [],
+        whUVs = [],
+        whIndices = [];
+      for (let iv = 0; iv <= THROAT_SEGS_V; iv++) {
+        for (let iu = 0; iu <= THROAT_SEGS_U; iu++) {
+          const u = (iu / THROAT_SEGS_U) * Math.PI * 2;
+          const v = (iv / THROAT_SEGS_V) * 2 - 1;
+          const pt = wormholePoint(u, v);
+          whPositions.push(pt.x, pt.y, pt.z);
+          whUVs.push(iu / THROAT_SEGS_U, iv / THROAT_SEGS_V);
+        }
+      }
+      for (let iv = 0; iv < THROAT_SEGS_V; iv++) {
+        for (let iu = 0; iu < THROAT_SEGS_U; iu++) {
+          const a = iv * (THROAT_SEGS_U + 1) + iu,
+            b = a + 1,
+            c2 = a + THROAT_SEGS_U + 1,
+            d = c2 + 1;
+          whIndices.push(a, b, d, a, d, c2);
+        }
+      }
+      const whGeo = new THREE.BufferGeometry();
+      whGeo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(new Float32Array(whPositions), 3),
+      );
+      whGeo.setAttribute(
+        "uv",
+        new THREE.BufferAttribute(new Float32Array(whUVs), 2),
+      );
+      whGeo.setIndex(whIndices);
+      whGeo.computeVertexNormals();
+
+      const whMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uT: { value: 0 },
+          uR0: { value: R0 },
+          uThemeCol: { value: new THREE.Vector3(0.2, 0.6, 1.0) },
+        },
+        vertexShader: `varying vec2 vUv;varying vec3 vPos;varying vec3 vNorm;
+  void main(){vUv=uv;vPos=position;vNorm=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `uniform float uT;uniform float uR0;uniform vec3 uThemeCol;
+  varying vec2 vUv;varying vec3 vPos;varying vec3 vNorm;
+  vec3 hsl2rgb(vec3 c){
+    vec3 rgb=clamp(abs(mod(c.x*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);
+    return c.z+c.y*(rgb-.5)*(1.-abs(2.*c.z-1.));
+  }
+  void main(){
+    float l=vPos.y;
+    float throat=1.-smoothstep(0.,3.5,abs(l));
+    float rim=pow(1.-abs(dot(vNorm,vec3(0,0,1))),3.);
+    // Theme-aware hue
+    float baseHue=mod(atan(uThemeCol.z,uThemeCol.x)/(2.*3.14159)+0.5,1.0);
+    float hue=mod(baseHue+throat*.3+uT*.04+vUv.x*.15,1.);
+    float sat=.7+throat*.3;
+    float lit=.15+rim*.5+throat*.25;
+    vec3 col=hsl2rgb(vec3(hue,sat,lit));
+    float gu=sin(vUv.x*80.)*0.5+0.5;
+    float gv=sin(vUv.y*40.)*0.5+0.5;
+    float grid=pow(gu,18.)+pow(gv,18.);
+    col+=clamp(grid,0.,1.)*.12*uThemeCol*(0.5+throat*0.5);
+    float throatRing=exp(-abs(l)*.9)*.6;
+    col+=throatRing*uThemeCol;
+    float alpha=.55+rim*.4+throatRing*.3;
+    gl_FragColor=vec4(col,clamp(alpha,0.,1.));
+  }`,
+        side: THREE.DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const whMesh = new THREE.Mesh(whGeo, whMat);
+      whMesh.rotation.z = Math.PI / 2;
+      scene.add(whMesh);
+
+      // ── THROAT RINGS ──────────────────────────────────────────────────────
+      const ringGeo = new THREE.TorusGeometry(R0, 0.12, 24, 120);
+      const ringMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uT: { value: 0 },
+          uCol: { value: new THREE.Vector3(0.3, 0.75, 1.0) },
+        },
+        vertexShader: `void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `uniform float uT;uniform vec3 uCol;void main(){float p=.7+.3*sin(uT*2.1);gl_FragColor=vec4(uCol,p*.9);}`,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const throatRing = new THREE.Mesh(ringGeo, ringMat);
+      scene.add(throatRing);
+
+      const ring2 = new THREE.Mesh(
+        new THREE.TorusGeometry(R0 * 1.4, 0.04, 16, 100),
+        new THREE.ShaderMaterial({
+          uniforms: {
+            uT: { value: 0 },
+            uCol: { value: new THREE.Vector3(0.5, 0.3, 1.0) },
+          },
+          vertexShader: `void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+          fragmentShader: `uniform float uT;uniform vec3 uCol;void main(){float p=.4+.3*sin(uT*1.3+1.);gl_FragColor=vec4(uCol,p*.5);}`,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      scene.add(ring2);
+
+      // ── EXOTIC MATTER PARTICLES (FIXED: circular points) ─────────────────
+      // FIX: Use a circular texture to avoid square particles
+      function makeCircleTexture() {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 64;
+        const ctx = canvas.getContext("2d");
+        const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, "rgba(255,255,255,1)");
+        grad.addColorStop(0.4, "rgba(255,255,255,0.8)");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(canvas);
+      }
+      const circTex = makeCircleTexture();
+
+      const NEXOTIC = 3000;
+      const exPos = new Float32Array(NEXOTIC * 3),
+        exCol = new Float32Array(NEXOTIC * 3);
+      const exVel = new Float32Array(NEXOTIC * 3),
+        exAge = new Float32Array(NEXOTIC);
+
+      function spawnExotic(i) {
+        const ang = Math.random() * Math.PI * 2;
+        const r = R0 + (Math.random() - 0.5) * 1.5;
+        const side = Math.random() > 0.5 ? 1 : -1;
+        const depth = side * (0.05 + Math.random() * 0.8);
+        exPos[i * 3] = r * Math.cos(ang);
+        exPos[i * 3 + 1] = depth;
+        exPos[i * 3 + 2] = r * Math.sin(ang);
+        const spd = 0.008 + Math.random() * 0.015;
+        exVel[i * 3] = (-Math.sin(ang) + (Math.random() - 0.5) * 0.3) * spd;
+        exVel[i * 3 + 1] = (Math.random() - 0.5) * 0.005;
+        exVel[i * 3 + 2] = (Math.cos(ang) + (Math.random() - 0.5) * 0.3) * spd;
+        exAge[i] = Math.random();
+        const t = THEMES[currentTheme];
+        const mix = Math.random();
+        exCol[i * 3] = t.exotic[0] * (0.5 + mix * 0.5);
+        exCol[i * 3 + 1] = t.exotic[1] * (0.5 + mix * 0.5);
+        exCol[i * 3 + 2] = t.exotic[2] * (0.5 + mix * 0.5);
+      }
+      for (let i = 0; i < NEXOTIC; i++) spawnExotic(i);
+
+      const exGeo = new THREE.BufferGeometry();
+      exGeo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(exPos, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      exGeo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(exCol, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      scene.add(
+        new THREE.Points(
+          exGeo,
+          new THREE.PointsMaterial({
+            size: 0.1,
+            vertexColors: true,
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            map: circTex, // ← FIX: circular texture
+            alphaTest: 0.001,
+          }),
+        ),
+      );
+
+      // ── INFALLING PHOTON SPIRALS ──────────────────────────────────────────
+      const NPHOTONS = 1500;
+      const phPos = new Float32Array(NPHOTONS * 3),
+        phCol = new Float32Array(NPHOTONS * 3);
+      const phT = new Float32Array(NPHOTONS),
+        phSpd = new Float32Array(NPHOTONS);
+      const phAng = new Float32Array(NPHOTONS),
+        phSide = new Float32Array(NPHOTONS);
+
+      function spawnPhoton(i) {
+        phT[i] = Math.random();
+        phSpd[i] = 0.008 + Math.random() * 0.012;
+        phAng[i] = Math.random() * Math.PI * 2;
+        phSide[i] = Math.random() > 0.5 ? 1 : -1;
+      }
+      for (let i = 0; i < NPHOTONS; i++) spawnPhoton(i);
+
+      function updatePhoton(i, time) {
+        const t = phT[i],
+          side = phSide[i];
+        const phase = (t + time * phSpd[i]) % 1.0;
+        const l = side * (1.0 - phase) * 10;
+        const r = Math.sqrt(R0 * R0 + l * l);
+        const ang = phAng[i] + phase * Math.PI * 6;
+        phPos[i * 3] = r * Math.cos(ang);
+        phPos[i * 3 + 1] = l * 0.35;
+        phPos[i * 3 + 2] = r * Math.sin(ang);
+        const blue = 1 - Math.min(1, Math.abs(l) / 8);
+        const tc = THEMES[currentTheme].throat;
+        phCol[i * 3] = tc[0] * 0.3 + blue * 0.4;
+        phCol[i * 3 + 1] = tc[1] * 0.3 + blue * 0.6;
+        phCol[i * 3 + 2] = tc[2] * 0.3 + blue * 0.3;
+      }
+
+      const phGeo = new THREE.BufferGeometry();
+      phGeo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(phPos, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      phGeo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(phCol, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      scene.add(
+        new THREE.Points(
+          phGeo,
+          new THREE.PointsMaterial({
+            size: 0.05,
+            vertexColors: true,
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: 0.7,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            map: circTex, // ← FIX: circular texture
+            alphaTest: 0.001,
+          }),
+        ),
+      );
+
+      // ── HAWKING RADIATION ─────────────────────────────────────────────────
+      const NHAWK = 600;
+      const hwPos = new Float32Array(NHAWK * 3),
+        hwCol = new Float32Array(NHAWK * 3);
+      const hwVel = new Float32Array(NHAWK * 3),
+        hwAge = new Float32Array(NHAWK);
+
+      function spawnHawking(i) {
+        const ang = Math.random() * Math.PI * 2,
+          side = Math.random() > 0.5 ? 1 : -1;
+        hwPos[i * 3] = R0 * Math.cos(ang);
+        hwPos[i * 3 + 1] = side * R0 * 0.1;
+        hwPos[i * 3 + 2] = R0 * Math.sin(ang);
+        const spd = 0.02 + Math.random() * 0.04,
+          outAng = Math.random() * Math.PI * 2;
+        hwVel[i * 3] = spd * Math.cos(outAng);
+        hwVel[i * 3 + 1] = spd * (Math.random() - 0.5) * 0.4;
+        hwVel[i * 3 + 2] = spd * Math.sin(outAng);
+        hwAge[i] = Math.random();
+        const t = THEMES[currentTheme].hawk;
+        hwCol[i * 3] = t[0];
+        hwCol[i * 3 + 1] = t[1];
+        hwCol[i * 3 + 2] = t[2];
+      }
+      for (let i = 0; i < NHAWK; i++) spawnHawking(i);
+
+      const hwGeo = new THREE.BufferGeometry();
+      hwGeo.setAttribute(
+        "position",
+        new THREE.BufferAttribute(hwPos, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      hwGeo.setAttribute(
+        "color",
+        new THREE.BufferAttribute(hwCol, 3).setUsage(THREE.DynamicDrawUsage),
+      );
+      scene.add(
+        new THREE.Points(
+          hwGeo,
+          new THREE.PointsMaterial({
+            size: 0.09,
+            vertexColors: true,
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: 0.65,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            map: circTex, // ← FIX: circular texture
+            alphaTest: 0.001,
+          }),
+        ),
+      );
+
+      // ── SPACETIME GRID ────────────────────────────────────────────────────
+      function makeSpacetimeGrid() {
+        const pts = [],
+          NGRID = 28,
+          EXTENT = 14;
+        for (let j = 0; j <= NGRID; j++) {
+          const z = (j / NGRID - 0.5) * EXTENT * 2;
+          for (let i = 0; i < 60; i++) {
+            const x = (i / 59 - 0.5) * EXTENT * 2;
+            const r = Math.sqrt(x * x + z * z);
+            const sag = r > 0.1 ? (-R0 * 1.2) / (r + R0) : -1.2;
+            pts.push(x, sag, z);
+          }
+        }
+        for (let j = 0; j <= NGRID; j++) {
+          const x = (j / NGRID - 0.5) * EXTENT * 2;
+          for (let i = 0; i < 60; i++) {
+            const z = (i / 59 - 0.5) * EXTENT * 2;
+            const r = Math.sqrt(x * x + z * z);
+            const sag = r > 0.1 ? (-R0 * 1.2) / (r + R0) : -1.2;
+            pts.push(x, sag, z);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute(
+          "position",
+          new THREE.BufferAttribute(new Float32Array(pts), 3),
+        );
+        const indices = [],
+          linesPerAxis = NGRID + 1,
+          ptsPer = 60;
+        for (let j = 0; j < linesPerAxis; j++)
+          for (let i = 0; i < ptsPer - 1; i++)
+            indices.push(j * ptsPer + i, j * ptsPer + i + 1);
+        const offset = linesPerAxis * ptsPer;
+        for (let j = 0; j < linesPerAxis; j++)
+          for (let i = 0; i < ptsPer - 1; i++)
+            indices.push(offset + j * ptsPer + i, offset + j * ptsPer + i + 1);
+        geo.setIndex(indices);
+        return new THREE.LineSegments(
+          geo,
+          new THREE.LineBasicMaterial({
+            color: 0x112244,
+            transparent: true,
+            opacity: 0.4,
+          }),
+        );
+      }
+      const gridLines = makeSpacetimeGrid();
+      scene.add(gridLines);
+
+      // ── CENTRAL GLOW ──────────────────────────────────────────────────────
+      const glowMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uT: { value: 0 },
+          uCol: { value: new THREE.Vector3(0.25, 0.6, 1.0) },
+        },
+        vertexShader: `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `uniform float uT;uniform vec3 uCol;varying vec3 vN;void main(){
+    float rim=pow(1.-abs(dot(vN,vec3(0,0,1))),4.);
+    float p=.6+.4*sin(uT*1.8);
+    gl_FragColor=vec4(uCol,rim*p*.6);
+  }`,
+        transparent: true,
+        side: THREE.FrontSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      scene.add(
+        new THREE.Mesh(new THREE.SphereGeometry(R0 * 0.7, 32, 32), glowMat),
+      );
+
+      // ── TIDAL FORCE VECTORS ───────────────────────────────────────────────
+      const tidalArrows = [];
+      for (let a = 0; a < 12; a++) {
+        const ang = (a / 12) * Math.PI * 2;
+        const r2 = R0 + 0.5;
+        const dir = new THREE.Vector3(
+          Math.cos(ang),
+          0,
+          Math.sin(ang),
+        ).normalize();
+        const arr = new THREE.ArrowHelper(
+          dir,
+          new THREE.Vector3(r2 * Math.cos(ang), 0, r2 * Math.sin(ang)),
+          0.8,
+          0xff4488,
+          0.2,
+          0.15,
+        );
+        arr.line.material.transparent = true;
+        arr.line.material.opacity = 0.5;
+        arr.cone.material.transparent = true;
+        arr.cone.material.opacity = 0.5;
+        scene.add(arr);
+        tidalArrows.push(arr);
+      }
+
+      // ── WEB AUDIO: Spatial ambient sound ─────────────────────────────────
+      let audioCtx = null,
+        masterGain = null,
+        soundEnabled = false;
+
+      function initAudio() {
+        if (audioCtx) return;
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0;
+        masterGain.connect(audioCtx.destination);
+
+        // Deep space drone
+        function makeDrone(freq, gainVal, detune = 0) {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          osc.detune.value = detune;
+          g.gain.value = gainVal;
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start();
+          return osc;
+        }
+        makeDrone(40, 0.4);
+        makeDrone(40, 0.2, 3); // slightly detuned for beating
+        makeDrone(80, 0.15);
+        makeDrone(160, 0.06);
+
+        // Pulsing resonance (throat hum)
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.frequency.value = 0.3;
+        lfoGain.gain.value = 15;
+        lfo.connect(lfoGain);
+        const hum = audioCtx.createOscillator();
+        hum.type = "sawtooth";
+        hum.frequency.value = 55;
+        lfoGain.connect(hum.frequency);
+        const humFilter = audioCtx.createBiquadFilter();
+        humFilter.type = "bandpass";
+        humFilter.frequency.value = 200;
+        humFilter.Q.value = 8;
+        const humGain = audioCtx.createGain();
+        humGain.gain.value = 0.08;
+        hum.connect(humFilter);
+        humFilter.connect(humGain);
+        humGain.connect(masterGain);
+        lfo.start();
+        hum.start();
+
+        // White noise shimmer (exotic particles)
+        const bufSize = audioCtx.sampleRate * 2;
+        const noiseBuffer = audioCtx.createBuffer(
+          1,
+          bufSize,
+          audioCtx.sampleRate,
+        );
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        noise.loop = true;
+        const noiseFilter = audioCtx.createBiquadFilter();
+        noiseFilter.type = "highpass";
+        noiseFilter.frequency.value = 3000;
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.value = 0.02;
+        noise.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(masterGain);
+        noise.start();
+      }
+
+      function enableSound() {
+        initAudio();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        masterGain.gain.setTargetAtTime(0.5, audioCtx.currentTime, 1.5);
+        soundEnabled = true;
+        document.getElementById("soundInd").classList.remove("muted");
+        document.getElementById("btnSound").textContent = "♪ SOUND OFF";
+      }
+      function disableSound() {
+        if (!audioCtx) return;
+        masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.5);
+        soundEnabled = false;
+        document.getElementById("soundInd").classList.add("muted");
+        document.getElementById("btnSound").textContent = "♪ SOUND ON";
+      }
+
+      window.toggleSound = function () {
+        soundEnabled ? disableSound() : enableSound();
+      };
+
+      // Traversal whoosh
+      function playTraversalSound() {
+        if (!audioCtx || !soundEnabled) return;
+        const sweep = audioCtx.createOscillator();
+        const sweepGain = audioCtx.createGain();
+        sweep.type = "sine";
+        sweep.frequency.setValueAtTime(60, audioCtx.currentTime);
+        sweep.frequency.exponentialRampToValueAtTime(
+          800,
+          audioCtx.currentTime + 1.0,
+        );
+        sweep.frequency.exponentialRampToValueAtTime(
+          40,
+          audioCtx.currentTime + 2.0,
+        );
+        sweepGain.gain.setValueAtTime(0, audioCtx.currentTime);
+        sweepGain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.3);
+        sweepGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 2.0);
+        sweep.connect(sweepGain);
+        sweepGain.connect(masterGain);
+        sweep.start();
+        sweep.stop(audioCtx.currentTime + 2.1);
+      }
+
+      // ── STATE ─────────────────────────────────────────────────────────────
+      let traversing = false,
+        travT = 0;
+      let playing = true,
+        simSpeed = 1;
+
+      window.startTraversal = function () {
+        traversing = true;
+        travT = 0;
+        autoRot = false;
+        document.getElementById("traversal").classList.add("active");
+        document.getElementById("phaseLbl").textContent = "traversing";
+        playTraversalSound();
+      };
+      window.togglePlay = function () {
+        playing = !playing;
+        document.getElementById("btnPlay").textContent = playing
+          ? "⏸ PAUSE"
+          : "▶ PLAY";
+      };
+      window.resetCam = function () {
+        orbitQ.setFromEuler(new THREE.Euler(-0.3, 0.4, 0));
+        tgtDist = 18;
+        camDist = 18;
+        autoRot = true;
+        traversing = false;
+        travT = 0;
+        document.getElementById("traversal").classList.remove("active");
+        document.getElementById("phaseLbl").textContent = "stable";
+      };
+      window.changeSpeed = function (d) {
+        simSpeed = Math.max(1, Math.min(5, simSpeed + d));
+        document.getElementById("speedv").textContent = simSpeed + "×";
+      };
+      window.toggleView = function () {
+        autoRot = false;
+        orbitQ.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+      };
+
+      // ── POST PROCESSING ───────────────────────────────────────────────────
+      const composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      const bloom = new UnrealBloomPass(
+        new THREE.Vector2(W, H),
+        1.1,
+        0.4,
+        0.75,
+      );
+      composer.addPass(bloom);
+
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime() * simSpeed;
+
+        if (playing) {
+          for (let i = 0; i < NEXOTIC; i++) {
+            exAge[i] += 0.004 * simSpeed;
+            if (exAge[i] > 1) spawnExotic(i);
+            exPos[i * 3] += exVel[i * 3] * simSpeed;
+            exPos[i * 3 + 1] += exVel[i * 3 + 1] * simSpeed;
+            exPos[i * 3 + 2] += exVel[i * 3 + 2] * simSpeed;
+            const px = exPos[i * 3],
+              pz = exPos[i * 3 + 2],
+              pr = Math.sqrt(px * px + pz * pz);
+            if (pr > 0.1) {
+              const pull = 0.00015 * simSpeed;
+              exVel[i * 3] -= (px / pr) * pull * (pr - R0);
+              exVel[i * 3 + 2] -= (pz / pr) * pull * (pr - R0);
+            }
+          }
+          exGeo.attributes.position.needsUpdate = true;
+          exGeo.attributes.color.needsUpdate = true;
+
+          for (let i = 0; i < NPHOTONS; i++) updatePhoton(i, t);
+          phGeo.attributes.position.needsUpdate = true;
+          phGeo.attributes.color.needsUpdate = true;
+
+          for (let i = 0; i < NHAWK; i++) {
+            hwAge[i] += 0.012 * simSpeed;
+            if (hwAge[i] > 1) spawnHawking(i);
+            hwPos[i * 3] += hwVel[i * 3] * simSpeed;
+            hwPos[i * 3 + 1] += hwVel[i * 3 + 1] * simSpeed;
+            hwPos[i * 3 + 2] += hwVel[i * 3 + 2] * simSpeed;
+            const fade = 1 - hwAge[i];
+            hwCol[i * 3 + 1] *= fade;
+          }
+          hwGeo.attributes.position.needsUpdate = true;
+          hwGeo.attributes.color.needsUpdate = true;
+
+          tidalArrows.forEach((arr, a) => {
+            const scale = 0.8 + 0.3 * Math.sin(t * 1.5 + a * 0.5);
+            arr.setLength(scale, 0.2, 0.12);
+          });
+
+          whMat.uniforms.uT.value = t;
+          const tc = THEMES[currentTheme];
+          whMat.uniforms.uThemeCol.value.set(...tc.throat);
+          glowMat.uniforms.uCol.value.set(...tc.throat);
+          ringMat.uniforms.uT.value = t;
+          ring2.material.uniforms.uT.value = t;
+          throatRing.rotation.y = t * 0.3;
+          ring2.rotation.y = -t * 0.2;
+          ring2.rotation.x = Math.sin(t * 0.4) * 0.3;
+        }
+
+        if (traversing) {
+          travT += 0.005 * simSpeed;
+          const phase = travT;
+          const l =
+            (1 - phase) * 12 * Math.sign(Math.sin(phase * Math.PI)) * -1;
+          const r = Math.sqrt(R0 * R0 + l * l);
+          camera.position.set(r * 0.3, l * 0.35 + 2, r);
+          camera.lookAt(0, 0, 0);
+          if (travT > 2) {
+            traversing = false;
+            document.getElementById("traversal").classList.remove("active");
+            document.getElementById("phaseLbl").textContent = "emerged";
+            autoRot = true;
+          }
+        } else {
+          if (autoRot)
+            orbitQ.premultiply(
+              new THREE.Quaternion().setFromAxisAngle(upAxis, 0.0006),
+            );
+          camDist += (tgtDist - camDist) * 0.09;
+          camera.position.copy(getCamPos());
+          camera.lookAt(0, 0, 0);
+        }
+        composer.render();
+      }
+      animate();
+    </script>
+  </body>
+</html>

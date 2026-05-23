@@ -12,43 +12,30 @@ export default function DetailPanel({ project }: { project: Project }) {
     <>
       {/* ── DESKTOP PANEL ── */}
       <aside
-        className="detail-desktop"
+        className={`
+          hidden md:flex flex-col relative flex-shrink-0
+          bg-[#06070d] border-r border-white/[0.06]
+          overflow-y-auto overflow-x-hidden
+          transition-all duration-200 ease-in-out h-full
+          [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
+        `}
         style={{
           width: collapsed ? 0 : "clamp(220px, 25vw, 288px)",
           minWidth: collapsed ? 0 : "clamp(220px, 25vw, 288px)",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          background: "#06070d",
-          borderRight: "1px solid rgba(255,255,255,0.06)",
-          overflowY: "auto",
-          overflowX: "hidden",
-          transition: "width 0.2s ease, min-width 0.2s ease",
-          position: "relative",
-          flexShrink: 0,
         }}
       >
         {/* Collapse toggle */}
         <button
           onClick={() => setCollapsed(!collapsed)}
-          style={{
-            position: "absolute",
-            top: 12,
-            right: collapsed ? -28 : 8,
-            width: 20,
-            height: 20,
-            background: "#06070d",
-            border: "1px solid rgba(255,255,255,0.1)",
-            borderRadius: 4,
-            color: "rgba(255,255,255,0.3)",
-            cursor: "pointer",
-            fontSize: 10,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 10,
-            transition: "right 0.2s ease",
-          }}
+          className={`
+            absolute top-3 z-10 w-8 h-8
+            bg-[#0f1117] border border-white/25 rounded-md
+            text-white/75 text-base font-semibold leading-none
+            flex items-center justify-center cursor-pointer
+            transition-all duration-150
+            hover:bg-[#1c1f2e] hover:border-white/45 hover:text-white
+          `}
+          style={{ right: collapsed ? -18 : 8 }}
         >
           {collapsed ? "›" : "‹"}
         </button>
@@ -58,108 +45,47 @@ export default function DetailPanel({ project }: { project: Project }) {
 
       {/* ── MOBILE: FAB button ── */}
       <button
-        className="detail-fab"
+        className="md:hidden fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full border-none text-lg flex items-center justify-center cursor-pointer"
         onClick={() => setMobileOpen(true)}
         style={{
-          position: "fixed",
-          bottom: 20,
-          right: 20,
-          zIndex: 40,
           background: project.color,
-          border: "none",
-          borderRadius: "50%",
-          width: 44,
-          height: 44,
-          fontSize: 18,
-          cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
           boxShadow: `0 4px 20px ${project.color}55`,
         }}
       >
         ℹ
       </button>
 
-      {/* ── MOBILE: Slide-up panel ── */}
+      {/* ── MOBILE: Backdrop ── */}
       {mobileOpen && (
         <div
-          className="detail-mobile-overlay"
+          className="md:hidden fixed inset-0 bg-black/60 z-[45]"
           onClick={() => setMobileOpen(false)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.6)",
-            zIndex: 45,
-          }}
         />
       )}
+
+      {/* ── MOBILE: Slide-up panel ── */}
       <div
-        className="detail-mobile-panel"
-        style={{
-          transform: mobileOpen ? "translateY(0)" : "translateY(100%)",
-        }}
+        className={`
+          md:hidden fixed bottom-0 left-0 right-0 h-[75vh] z-50
+          bg-[#06070d] border-t border-white/[0.08]
+          rounded-t-2xl flex flex-col
+          transition-transform duration-300 ease-in-out
+        `}
+        style={{ transform: mobileOpen ? "translateY(0)" : "translateY(100%)" }}
       >
-        {/* Handle + close */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: "12px 16px 0",
-          }}
-        >
-          <div
-            style={{
-              width: 36,
-              height: 4,
-              borderRadius: 2,
-              background: "rgba(255,255,255,0.15)",
-              margin: "0 auto",
-            }}
-          />
+        <div className="flex justify-between items-center px-4 pt-3">
+          <div className="w-9 h-1 rounded-full bg-white/20 mx-auto" />
           <button
             onClick={() => setMobileOpen(false)}
-            style={{
-              background: "none",
-              border: "1px solid rgba(255,255,255,0.12)",
-              color: "rgba(255,255,255,0.45)",
-              fontSize: 13,
-              cursor: "pointer",
-              padding: "3px 9px",
-              borderRadius: 5,
-              lineHeight: 1,
-            }}
+            className="bg-transparent border border-white/20 text-white/60 text-[13px] cursor-pointer px-2.5 py-0.5 rounded-[5px] leading-none hover:border-white/40 hover:text-white/90 transition-all duration-150"
           >
             ✕
           </button>
         </div>
-        <div style={{ overflowY: "auto", flex: 1 }}>
+        <div className="overflow-y-auto flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <PanelContent project={project} isLive={isLive} />
         </div>
       </div>
-
-      <style>{`
-        .detail-fab { display: none; }
-        .detail-mobile-panel {
-          display: none;
-          position: fixed;
-          bottom: 0; left: 0; right: 0;
-          height: 75vh;
-          background: #06070d;
-          border-radius: 16px 16px 0 0;
-          border-top: 1px solid rgba(255,255,255,0.08);
-          z-index: 50;
-          flex-direction: column;
-          transition: transform 0.3s ease;
-        }
-
-        @media (max-width: 767px) {
-          .detail-desktop { display: none !important; }
-          .detail-fab { display: flex; }
-          .detail-mobile-panel { display: flex; }
-        }
-      `}</style>
     </>
   );
 }
@@ -175,59 +101,29 @@ function PanelContent({
   return (
     <>
       {/* Header */}
-      <div
-        style={{
-          padding: "20px 16px 16px",
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            marginBottom: 10,
-          }}
-        >
+      <div className="px-4 pt-5 pb-4 border-b border-white/[0.06]">
+        <div className="flex items-center gap-2 mb-2.5">
           <span
+            className="text-[9px] tracking-[0.15em] px-2 py-0.5 rounded border"
             style={{
-              fontSize: 9,
-              letterSpacing: "0.15em",
-              padding: "3px 8px",
-              borderRadius: 4,
               background: `${project.color}18`,
               color: project.color,
-              border: `1px solid ${project.color}30`,
+              borderColor: `${project.color}30`,
             }}
           >
             {project.badge}
           </span>
-          <span style={{ fontSize: 10, color: "rgba(255,255,255,0.2)" }}>
-            {project.year}
-          </span>
+          <span className="text-[10px] text-white/45">{project.year}</span>
         </div>
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-          <span style={{ fontSize: 20, color: project.color, marginTop: 2 }}>
+        <div className="flex items-start gap-2.5">
+          <span className="text-xl mt-0.5" style={{ color: project.color }}>
             {project.icon}
           </span>
           <div>
-            <h2
-              style={{
-                fontSize: 14,
-                fontWeight: 500,
-                color: "rgba(255,255,255,0.85)",
-                margin: 0,
-              }}
-            >
+            <h2 className="text-sm font-medium text-white/90 m-0">
               {project.title}
             </h2>
-            <p
-              style={{
-                fontSize: 11,
-                color: "rgba(255,255,255,0.3)",
-                margin: "2px 0 0",
-              }}
-            >
+            <p className="text-[11px] text-white/50 mt-0.5 mb-0">
               {project.subtitle}
             </p>
           </div>
@@ -235,69 +131,24 @@ function PanelContent({
       </div>
 
       {/* Description */}
-      <div
-        style={{
-          padding: "14px 16px",
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
-        }}
-      >
-        <p
-          style={{
-            fontSize: 11,
-            color: "rgba(255,255,255,0.45)",
-            lineHeight: 1.65,
-            margin: 0,
-          }}
-        >
+      <div className="px-4 py-3.5 border-b border-white/[0.06]">
+        <p className="text-[11px] text-white/65 leading-[1.7] m-0">
           {project.description}
         </p>
       </div>
 
       {/* Parameters */}
-      <div
-        style={{
-          padding: "14px 16px",
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
-        }}
-      >
-        <div
-          style={{
-            fontSize: 9,
-            letterSpacing: "0.15em",
-            color: "rgba(255,255,255,0.18)",
-            textTransform: "uppercase",
-            marginBottom: 10,
-          }}
-        >
+      <div className="px-4 py-3.5 border-b border-white/[0.06]">
+        <div className="text-[9px] tracking-[0.15em] text-white/40 uppercase mb-2.5">
           Parameters
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="flex flex-col gap-2">
           {project.details.map((d) => (
-            <div
-              key={d.label}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: 8,
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 11,
-                  color: "rgba(255,255,255,0.28)",
-                  flexShrink: 0,
-                }}
-              >
+            <div key={d.label} className="flex justify-between gap-2">
+              <span className="text-[11px] text-white/50 shrink-0">
                 {d.label}
               </span>
-              <span
-                style={{
-                  fontSize: 11,
-                  color: "rgba(255,255,255,0.55)",
-                  fontFamily: "monospace",
-                  textAlign: "right",
-                }}
-              >
+              <span className="text-[11px] text-white/75 font-mono text-right">
                 {d.value}
               </span>
             </div>
@@ -305,30 +156,16 @@ function PanelContent({
         </div>
       </div>
 
-      {/* Tags */}
-      <div style={{ padding: "14px 16px" }}>
-        <div
-          style={{
-            fontSize: 9,
-            letterSpacing: "0.15em",
-            color: "rgba(255,255,255,0.18)",
-            textTransform: "uppercase",
-            marginBottom: 10,
-          }}
-        >
+      {/* Tags / Stack */}
+      <div className="px-4 py-3.5">
+        <div className="text-[9px] tracking-[0.15em] text-white/40 uppercase mb-2.5">
           Stack
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+        <div className="flex flex-wrap gap-1.5">
           {project.tags.map((tag) => (
             <span
               key={tag}
-              style={{
-                fontSize: 10,
-                padding: "3px 7px",
-                borderRadius: 4,
-                border: "1px solid rgba(255,255,255,0.08)",
-                color: "rgba(255,255,255,0.32)",
-              }}
+              className="text-[10px] px-1.5 py-0.5 rounded border border-white/[0.12] text-white/55"
             >
               {tag}
             </span>
@@ -336,48 +173,21 @@ function PanelContent({
         </div>
       </div>
 
-      <div style={{ flex: 1 }} />
+      <div className="flex-1" />
 
       {/* Action */}
-      <div
-        style={{
-          padding: "14px 16px",
-          borderTop: "1px solid rgba(255,255,255,0.06)",
-        }}
-      >
+      <div className="px-4 py-3.5 border-t border-white/[0.06]">
         {isLive ? (
           <Link
             href={`/${project.id}/index.html`}
             target="_blank"
             rel="noopener noreferrer"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "100%",
-              padding: "8px",
-              borderRadius: 8,
-              fontSize: 11,
-              border: "1px solid rgba(255,255,255,0.1)",
-              color: "rgba(255,255,255,0.45)",
-              textDecoration: "none",
-            }}
+            className="flex items-center justify-center w-full py-2 rounded-lg text-[11px] border border-white/15 text-white/60 no-underline hover:border-white/30 hover:text-white/85 transition-all duration-150"
           >
             ↗ Open Fullscreen
           </Link>
         ) : (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "8px",
-              borderRadius: 8,
-              fontSize: 11,
-              border: "1px solid rgba(255,255,255,0.06)",
-              color: "rgba(255,255,255,0.18)",
-            }}
-          >
+          <div className="flex items-center justify-center py-2 rounded-lg text-[11px] border border-white/[0.08] text-white/30">
             Coming Soon
           </div>
         )}

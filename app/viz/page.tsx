@@ -4,104 +4,61 @@ import { PROJECTS } from "@/data/projects";
 
 export default function VizPage() {
   return (
-    <div
-      style={{
-        flex: 1,
-        overflowY: "auto",
-        padding: "32px 28px",
-        background: "#06070f",
-      }}
-    >
+    <div className="flex-1 overflow-y-auto px-4 py-6 sm:p-7 bg-[#06070f] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {/* Header */}
-      <div style={{ marginBottom: 28 }}>
-        <div
-          style={{
-            fontSize: 10,
-            letterSpacing: "0.2em",
-            color: "rgba(255,255,255,0.18)",
-            textTransform: "uppercase",
-            marginBottom: 6,
-          }}
-        >
+      <div className="mb-6 sm:mb-7">
+        <div className="text-[10px] tracking-[0.2em] text-white/40 uppercase mb-1.5">
           Space Viz
         </div>
-        <h1
-          style={{
-            fontSize: 20,
-            fontWeight: 500,
-            color: "rgba(255,255,255,0.82)",
-          }}
-        >
+        <h1 className="text-lg sm:text-xl font-medium text-white/90 m-0">
           All Visualizations
         </h1>
-        <p
-          style={{
-            fontSize: 12,
-            color: "rgba(255,255,255,0.28)",
-            marginTop: 4,
-          }}
-        >
-          {PROJECTS.filter((p) => p.status === "live").length} live ·{" "}
+        <p className="text-xs text-white/50 mt-1 mb-0">
+          {PROJECTS.filter((p) => p.status === "live").length} live
         </p>
       </div>
 
       {/* Grid */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-          gap: 12,
-        }}
-      >
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {PROJECTS.map((project) => {
           const isLive = project.status === "live";
 
           const card = (
             <div
-              style={{
-                borderRadius: 10,
-                border: "1px solid rgba(255,255,255,0.07)",
-                background: "#0a0b14",
-                padding: 20,
-                display: "flex",
-                flexDirection: "column",
-                gap: 12,
-                opacity: isLive ? 1 : 0.45,
-                cursor: isLive ? "pointer" : "default",
-                transition: "border-color 0.15s, background 0.15s",
-              }}
+              className={`
+                rounded-[10px] border border-white/[0.07] bg-[#0a0b14]
+                p-4 sm:p-5 flex flex-col gap-3
+                transition-[border-color,background] duration-150
+                ${
+                  isLive
+                    ? "opacity-100 cursor-pointer hover:bg-[#0d0e1a]"
+                    : "opacity-50 cursor-default"
+                }
+              `}
               onMouseEnter={(e) => {
                 if (!isLive) return;
-                (e.currentTarget as HTMLElement).style.background = "#0d0e1a";
                 (e.currentTarget as HTMLElement).style.borderColor =
                   project.color + "44";
               }}
               onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.background = "#0a0b14";
+                if (!isLive) return;
                 (e.currentTarget as HTMLElement).style.borderColor =
                   "rgba(255,255,255,0.07)";
               }}
             >
               {/* Top row */}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                }}
-              >
-                <span style={{ fontSize: 22, color: project.color }}>
+              <div className="flex justify-between items-start">
+                <span className="text-[22px]" style={{ color: project.color }}>
                   {project.icon}
                 </span>
                 <span
+                  className="text-[9px] tracking-[0.12em] px-2 py-0.5 rounded border"
                   style={{
-                    fontSize: 9,
-                    letterSpacing: "0.12em",
-                    padding: "3px 8px",
-                    borderRadius: 4,
-                    border: `1px solid ${isLive ? project.color + "35" : "rgba(255,255,255,0.08)"}`,
+                    borderColor: isLive
+                      ? project.color + "35"
+                      : "rgba(255,255,255,0.12)",
                     background: isLive ? project.color + "15" : "transparent",
-                    color: isLive ? project.color : "rgba(255,255,255,0.25)",
+                    color: isLive ? project.color : "rgba(255,255,255,0.4)",
                   }}
                 >
                   {project.badge}
@@ -110,60 +67,25 @@ export default function VizPage() {
 
               {/* Title */}
               <div>
-                <div
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 500,
-                    color: "rgba(255,255,255,0.85)",
-                    marginBottom: 3,
-                  }}
-                >
+                <div className="text-sm font-medium text-white/90 mb-0.5">
                   {project.title}
                 </div>
-                <div
-                  style={{
-                    fontSize: 11,
-                    color: "rgba(255,255,255,0.3)",
-                  }}
-                >
+                <div className="text-[11px] text-white/50">
                   {project.subtitle}
                 </div>
               </div>
 
               {/* Description */}
-              <p
-                style={{
-                  fontSize: 11,
-                  color: "rgba(255,255,255,0.4)",
-                  lineHeight: 1.6,
-                  display: "-webkit-box",
-                  WebkitLineClamp: 3,
-                  WebkitBoxOrient: "vertical",
-                  overflow: "hidden",
-                }}
-              >
+              <p className="text-[11px] text-white/60 leading-relaxed m-0 line-clamp-3">
                 {project.description}
               </p>
 
               {/* Tags */}
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 5,
-                  marginTop: "auto",
-                }}
-              >
+              <div className="flex flex-wrap gap-1.5 mt-auto">
                 {project.tags.slice(0, 3).map((tag) => (
                   <span
                     key={tag}
-                    style={{
-                      fontSize: 10,
-                      padding: "2px 7px",
-                      borderRadius: 3,
-                      border: "1px solid rgba(255,255,255,0.07)",
-                      color: "rgba(255,255,255,0.3)",
-                    }}
+                    className="text-[10px] px-1.5 py-0.5 rounded-[3px] border border-white/[0.12] text-white/50"
                   >
                     {tag}
                   </span>
@@ -171,28 +93,14 @@ export default function VizPage() {
               </div>
 
               {/* Footer */}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  borderTop: "1px solid rgba(255,255,255,0.06)",
-                  paddingTop: 12,
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: 10,
-                    color: "rgba(255,255,255,0.2)",
-                    fontFamily: "monospace",
-                  }}
-                >
+              <div className="flex justify-between items-center border-t border-white/[0.08] pt-3">
+                <span className="text-[10px] text-white/35 font-mono">
                   {project.tech}
                 </span>
                 <span
+                  className="text-[10px]"
                   style={{
-                    fontSize: 10,
-                    color: isLive ? project.color : "rgba(255,255,255,0.2)",
+                    color: isLive ? project.color : "rgba(255,255,255,0.35)",
                   }}
                 >
                   {isLive ? "↗ Open" : "Soon"}
@@ -205,7 +113,7 @@ export default function VizPage() {
             <Link
               key={project.id}
               href={`/viz/${project.id}`}
-              style={{ textDecoration: "none" }}
+              className="no-underline"
             >
               {card}
             </Link>
