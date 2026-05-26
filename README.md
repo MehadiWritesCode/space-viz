@@ -2,7 +2,7 @@
 
 An interactive astrophysics visualization portfolio built with **Next.js 15**, **Three.js**, and **custom GLSL shaders** — exploring the universe from stellar nurseries to black holes.
 
-**Live demo:** [space-viz.vercel.app](https://space-viz.vercel.app) _(update with your URL)_
+**Live demo:** [space-viz.vercel.app](https://space-viz.ntlify.app)
 
 ---
 

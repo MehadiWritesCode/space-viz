@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "three/addons/*": ["./node_modules/three/examples/jsm/*"]
     }
   },
   "include": [
