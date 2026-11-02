@@ -114,7 +114,7 @@ space-viz/
 
 | Layer           | Technology                                                            |
 | --------------- | --------------------------------------------------------------------- |
-| Framework       | Next.js 15 (App Router)                                               |
+| Framework       | Next.js 16.2.6 (App Router)                                               |
 | Language        | TypeScript                                                            |
 | Styling         | Tailwind CSS                                                          |
 | 3D Engine       | Three.js r128 / r160                                                  |
