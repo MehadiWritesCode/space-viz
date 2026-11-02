@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cosmic Web — Large Scale Structure</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      #wrap {
+        position: fixed;
+        inset: 0;
+        background: #000;
+      }
+      #wrap canvas {
+        display: block;
+      }
+      #ui {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      p,
+      h1,
+      ul {
+        margin: 0;
+        padding: 0;
+      }
+      ul {
+        list-style: none;
+      }
+
+      /* top bar */
+      #top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 16px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent);
+      }
+      #top h1 {
+        font-size: 11px;
+        font-weight: 400;
+        letter-spacing: 5px;
+        text-transform: uppercase;
+        color: #c8d8ff;
+        margin-bottom: 4px;
+      }
+      #top .sub {
+        font-size: 7.5px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #444455;
+      }
+      #legend {
+        margin-top: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      #legend li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 8px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+      }
+      #legend i {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      #metrics {
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      #metrics p {
+        font-size: 7.5px;
+        color: #444455;
+        letter-spacing: 1px;
+      }
+      #metrics span {
+        color: #88aabb;
+      }
+
+      /* controls */
+      #modes {
+        position: absolute;
+        top: 50%;
+        left: 16px;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        pointer-events: auto;
+      }
+      #modes button {
+        font: inherit;
+        font-size: 6.5px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        padding: 5px 12px;
+        border-radius: 2px;
+        border: 1px solid #111;
+        background: rgba(100, 160, 255, 0.04);
+        color: #333344;
+        cursor: pointer;
+        text-align: center;
+        transition: 0.15s;
+      }
+      #modes button:hover {
+        border-color: #1a2a4a;
+        color: #66aabb;
+      }
+      #modes button.active {
+        background: rgba(100, 160, 255, 0.12);
+        border-color: #1a3a5a;
+        color: #77aabb;
+      }
+      #hint {
+        position: absolute;
+        top: 50%;
+        right: 16px;
+        transform: translateY(-50%);
+        text-align: right;
+      }
+      #hint p {
+        font-size: 7px;
+        color: #2a3a4a;
+        letter-spacing: 1px;
+        margin-bottom: 4px;
+      }
+      #bottom {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.92), transparent);
+        pointer-events: auto;
+      }
+      #info {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        border-top: 1px solid #111;
+      }
+      #info div {
+        padding: 10px 12px;
+        border-right: 1px solid #0d0d0d;
+      }
+      #info div:last-child {
+        border-right: 0;
+      }
+      #info .t {
+        font-size: 6.5px;
+        color: #444455;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      #info .v {
+        font-size: 9.5px;
+        color: #88aabb;
+        margin-bottom: 2px;
+      }
+      #info .d {
+        font-size: 6.5px;
+        color: #333;
+        line-height: 1.8;
+      }
+      #zoomRow {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 0 10px;
+      }
+      #zoomRow button {
+        font: inherit;
+        font-size: 7.5px;
+        letter-spacing: 1px;
+        color: #555566;
+        background: rgba(100, 160, 255, 0.05);
+        border: 1px solid #1a2a3a;
+        padding: 4px 18px;
+        border-radius: 2px;
+        cursor: pointer;
+        transition: 0.15s;
+      }
+      #zoomRow button:hover {
+        background: rgba(100, 160, 255, 0.1);
+        border-color: #2a4a6a;
+        color: #88aabb;
+      }
+      #zoomLabel {
+        font-size: 7.5px;
+        color: #444455;
+        min-width: 40px;
+        text-align: center;
+      }
+
+      /* tooltip */
+      #tip {
+        position: fixed;
+        pointer-events: none;
+        z-index: 9999;
+        max-width: 210px;
+        opacity: 0;
+        transition: opacity 0.18s;
+      }
+      #tip.show {
+        opacity: 1;
+      }
+      #tip .box {
+        background: rgba(4, 10, 22, 0.92);
+        border: 1px solid #1a3a5a;
+        border-radius: 3px;
+        padding: 8px 11px;
+        backdrop-filter: blur(4px);
+      }
+      #tip .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        margin-bottom: 6px;
+      }
+      #tip .ttl {
+        font-size: 8px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+      #tip .ln {
+        font-size: 7px;
+        color: #555566;
+        line-height: 1.8;
+        letter-spacing: 0.5px;
+      }
+      #tip .ln span {
+        color: #88aabb;
+      }
+
+      @media (max-width: 767px) {
+        #info {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        #hint {
+          display: none;
+        }
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="wrap"></div>
+
+    <div id="ui">
+      <div id="top">
+        <div>
+          <h1>Cosmic Web — Large Scale Structure</h1>
+          <p class="sub">Λ CDM Simulation · Filaments · Voids · Nodes</p>
+          <ul id="legend"></ul>
+        </div>
+        <div id="metrics"></div>
+      </div>
+
+      <div id="modes"></div>
+
+      <div id="hint">
+        <p>drag → orbit</p>
+        <p>scroll → zoom</p>
+        <p>pinch → zoom</p>
+      </div>
+
+      <div id="bottom">
+        <div id="info"></div>
+        <div id="zoomRow">
+          <button id="zin">+ ZOOM</button>
+          <span id="zoomLabel">1×</span>
+          <button id="zout">ZOOM −</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tip">
+      <div class="box">
+        <div class="dot" id="tipDot"></div>
+        <p class="ttl" id="tipTitle"></p>
+        <div class="ln" id="tipLines"></div>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+      import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+      /* ───────────── UI content ───────────── */
+      const LEGEND = [
+        ["#d4eaff", "galaxy clusters — gravitational nodes"],
+        ["#4488cc", "dark matter filaments"],
+        ["#1a4a6a", "voids — underdense regions"],
+        ["#ffe4a0", "active galactic nuclei / quasars"],
+        ["#77aaff", "baryonic matter — sheets & walls"],
+      ];
+      const METRICS = [
+        ["scale", "~500 Mpc/h"],
+        ["redshift", "z = 0.0"],
+        ["dark matter", "Ω_m = 0.315"],
+        ["dark energy", "Ω_Λ = 0.685"],
+        ["Hubble", "H₀ = 67.4 km/s/Mpc"],
+        ["σ₈", "0.811"],
+      ];
+      const MODES = [
+        ["all", "All Layers"],
+        ["fil", "Filaments"],
+        ["nod", "Nodes"],
+        ["void", "Voids"],
+      ];
+      const INFO = [
+        [
+          "Dark Matter Web",
+          "Zel'dovich approx.",
+          "Gravitational collapse along pancakes & filaments. Halos form at intersections. N-body traced.",
+        ],
+        [
+          "Filament Spine",
+          "ξ(r) ∝ r^{−γ}",
+          "Power spectrum P(k). Baryon acoustic oscillations. 150 Mpc BAO scale. SDSS confirmed.",
+        ],
+        [
+          "Void Statistics",
+          "δ ≪ −0.8",
+          "Underdense bubbles 10–100 Mpc. Alcock-Paczyński effect. Dark energy probe. DESI survey.",
+        ],
+        [
+          "Galaxy Clustering",
+          "b · δ_dm",
+          "Bias factor b≈1–3. HOD model. NFW profiles. Stellar-to-halo mass relation SHMR.",
+        ],
+        [
+          "Reionization",
+          "z ~ 6–12",
+          "UV photons from first stars ionize IGM. Lyman-α forest. Cosmic dawn mapped by 21-cm signal.",
+        ],
+      ];
+      const TIP = {
+        QUASAR: {
+          color: "#ffb84d",
+          title: "Active Galactic Nucleus / Quasar",
+          lines: [
+            ["Type", "AGN — Supermassive Black Hole"],
+            ["Luminosity", "10⁴⁶ – 10⁴⁸ erg/s"],
+            ["Redshift", "z ~ 0 – 7"],
+            ["Note", "Brightest objects in universe"],
+          ],
+        },
+        CLUSTER: {
+          color: "#c8e8ff",
+          title: "Galaxy Cluster — Gravitational Node",
+          lines: [
+            ["Type", "Dark Matter Halo"],
+            ["Mass", "10¹⁴ – 10¹⁵ M☉"],
+            ["Profile", "NFW density profile"],
+            ["Note", "Filament intersection point"],
+          ],
+        },
+        VOID: {
+          color: "#2255aa",
+          title: "Cosmic Void — Underdense Region",
+          lines: [
+            ["Type", "Underdense bubble"],
+            ["Density", "δ ≪ −0.8"],
+            ["Diameter", "10 – 100 Mpc"],
+            ["Note", "~80% of universe volume"],
+          ],
+        },
+      };
+
+      const $ = (id) => document.getElementById(id);
+      $("legend").innerHTML = LEGEND.map(
+        ([c, l]) =>
+          `<li><i style="background:${c}"></i><span style="color:${c}">${l}</span></li>`,
+      ).join("");
+      $("metrics").innerHTML = METRICS.map(
+        ([l, v]) => `<p>${l} <span>${v}</span></p>`,
+      ).join("");
+      $("info").innerHTML = INFO.map(
+        ([t, v, d]) =>
+          `<div><p class="t">${t}</p><p class="v">${v}</p><p class="d">${d}</p></div>`,
+      ).join("");
+      $("modes").innerHTML = MODES.map(
+        ([id, l]) =>
+          `<button data-m="${id}" class="${id === "all" ? "active" : ""}">${l}</button>`,
+      ).join("");
+
+      /* ───────────── Shaders ───────────── */
+      const voidVert = `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+      const voidFrag = `uniform float uT;varying vec3 vN;void main(){float cosA=abs(dot(vN,vec3(0,0,1)));float rim=pow(1.0-cosA,5.0);float pulse=0.45+0.55*sin(uT*0.25+0.5);vec3 col=vec3(0.02,0.07,0.22);gl_FragColor=vec4(col,rim*0.055*pulse);}`;
+
+      const filamentVert = `
+attribute float aT,aW,aPhase,aDist,aBright;
+uniform float uTime;
+varying float vA,vT,vBright;
+void main(){
+  vec3 p=position;
+  float wave=sin(aT*7.0-uTime*1.0+aPhase)*aW*0.045;
+  float wave2=cos(aT*11.0+uTime*0.7+aPhase*1.4)*aW*0.025;
+  p.y+=wave; p.x+=wave2;
+  float eFade=smoothstep(0.,0.07,aT)*smoothstep(1.,0.93,aT);
+  float pulse=0.5+0.5*sin(aT*9.0-uTime*1.8+aPhase);
+  vA=eFade*(0.55+0.45*pulse); vT=aT; vBright=aBright;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
+  gl_PointSize=1.6;
+}`;
+      const filamentFrag = `
+varying float vA,vT,vBright;
+void main(){
+  if(vA<0.01)discard;
+  vec3 cold=vec3(0.04,0.14,0.52);
+  vec3 warm=vec3(0.38,0.65,1.0);
+  vec3 col=mix(cold,warm,vBright*0.8+vT*(1.0-vT)*1.4);
+  gl_FragColor=vec4(col,vA*0.65);
+}`;
+
+      const sheetVert = `attribute float aFade,aPhase;uniform float uTime;varying float vA;void main(){float pulse=0.35+0.65*sin(aPhase+uTime*0.55);vA=aFade*pulse;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_PointSize=1.1;}`;
+      const sheetFrag = `varying float vA;void main(){if(vA<0.005)discard;gl_FragColor=vec4(0.12,0.28,0.72,vA*0.28);}`;
+
+      const nodeVert = `
+attribute float aMass,aPhase,aIsQuasar;
+uniform float uTime;
+varying float vA,vMass,vIsQsr;
+void main(){
+  float pulse=0.75+0.25*sin(uTime*1.2+aPhase);
+  vA=pulse; vMass=aMass; vIsQsr=aIsQuasar;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+  float sz=2.5+aMass*4.5+aIsQuasar*3.0;
+  gl_PointSize=sz;
+}`;
+      const nodeFrag = `
+varying float vA,vMass,vIsQsr;
+void main(){
+  vec2 cxy=gl_PointCoord-0.5; float d=length(cxy);
+  if(d>0.5)discard;
+  float soft=1.0-smoothstep(0.0,0.5,d);
+  float glow=exp(-d*d*10.0);
+  vec3 coreCol=mix(vec3(0.88,0.94,1.0),vec3(1.0,0.88,0.42),vIsQsr);
+  vec3 glowCol=mix(vec3(0.15,0.35,0.95),vec3(0.95,0.5,0.05),vIsQsr);
+  vec3 col=mix(glowCol,coreCol,glow);
+  gl_FragColor=vec4(col,soft*vA*0.92);
+}`;
+
+      const haloVert = voidVert;
+      const haloFrag = `uniform float uT,uMass,uIsQuasar;varying vec3 vN;void main(){float rim=pow(1.0-abs(dot(vN,vec3(0,0,1))),4.5);float pulse=0.65+0.35*sin(uT*0.9+uMass*2.1);vec3 col=mix(vec3(0.06,0.18,0.72),vec3(0.85,0.42,0.04),uIsQuasar);float alpha=rim*0.22*pulse*uMass*0.5;gl_FragColor=vec4(col,alpha);}`;
+
+      const dmVert = `attribute float aR,aPhase;uniform float uTime;varying float vA,vR;void main(){vR=aR;float nfw=1.0/(aR*0.4+0.1)*1.0/pow(1.0+aR*3.0,2.0);float pulse=0.8+0.2*sin(uTime*0.45+aPhase);vA=clamp(nfw*pulse,0.0,1.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_PointSize=1.4;}`;
+      const dmFrag = `varying float vA,vR;void main(){if(vA<0.008)discard;vec3 col=mix(vec3(0.5,0.72,1.0),vec3(0.04,0.07,0.25),vR*vR);gl_FragColor=vec4(col,vA*0.18);}`;
+
+      const streamVert = `attribute float aT,aPhase;uniform float uTime;varying float vA,vT;void main(){vec3 p=position;float eFade=smoothstep(0.,0.1,aT)*smoothstep(1.,0.85,aT);float trav=fract(aT-uTime*0.25+aPhase);float pulse=exp(-pow(trav-0.5,2.0)*18.0);vA=eFade*pulse*0.6;vT=aT;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);gl_PointSize=1.4;}`;
+      const streamFrag = `varying float vA,vT;void main(){if(vA<0.005)discard;vec3 col=mix(vec3(0.03,0.1,0.4),vec3(0.4,0.7,1.0),vT);gl_FragColor=vec4(col,vA*0.55);}`;
+
+      /* ───────────── Noise / PRNG ───────────── */
+      function mulberry32(seed) {
+        return function () {
+          seed |= 0;
+          seed = (seed + 0x6d2b79f5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function hash3(x, y, z) {
+        const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.3) * 43758.5453;
+        return s - Math.floor(s);
+      }
+      function trilinearNoise(x, y, z, freq) {
+        const xi = Math.floor(x * freq),
+          yi = Math.floor(y * freq),
+          zi = Math.floor(z * freq);
+        const xf = x * freq - xi,
+          yf = y * freq - yi,
+          zf = z * freq - zi;
+        const sx = xf * xf * (3 - 2 * xf),
+          sy = yf * yf * (3 - 2 * yf),
+          sz = zf * zf * (3 - 2 * zf);
+        const v000 = hash3(xi, yi, zi),
+          v100 = hash3(xi + 1, yi, zi),
+          v010 = hash3(xi, yi + 1, zi),
+          v110 = hash3(xi + 1, yi + 1, zi);
+        const v001 = hash3(xi, yi, zi + 1),
+          v101 = hash3(xi + 1, yi, zi + 1),
+          v011 = hash3(xi, yi + 1, zi + 1),
+          v111 = hash3(xi + 1, yi + 1, zi + 1);
+        return (
+          v000 * (1 - sx) * (1 - sy) * (1 - sz) +
+          v100 * sx * (1 - sy) * (1 - sz) +
+          v010 * (1 - sx) * sy * (1 - sz) +
+          v110 * sx * sy * (1 - sz) +
+          v001 * (1 - sx) * (1 - sy) * sz +
+          v101 * sx * (1 - sy) * sz +
+          v011 * (1 - sx) * sy * sz +
+          v111 * sx * sy * sz
+        );
+      }
+      function fbm(x, y, z) {
+        return (
+          trilinearNoise(x, y, z, 0.9) +
+          trilinearNoise(x, y, z, 1.9) * 0.5 +
+          trilinearNoise(x, y, z, 3.7) * 0.25 +
+          trilinearNoise(x, y, z, 7.3) * 0.125
+        );
+      }
+
+      /* ───────────── Cosmic data ───────────── */
+      const SIZE = 20,
+        CONNECT_R = 5.2;
+      const isQuasar = (n) => n.mass > 2.2;
+
+      function generateCosmicData() {
+        const rng = mulberry32(0xdeadbeef);
+        const sampleMass = () => Math.pow(0.05 + rng() * 0.95, 2.8);
+
+        const nodes = [];
+        const MIN_NODE_SEP = 1.2;
+        for (let a = 0; a < 8000 && nodes.length < 180; a++) {
+          const x = (rng() - 0.5) * SIZE,
+            y = (rng() - 0.5) * SIZE,
+            z = (rng() - 0.5) * SIZE;
+          const r2 = x * x + y * y + z * z;
+          const radialFalloff = Math.exp(-r2 / (SIZE * SIZE * 0.22));
+          const density = fbm(x, y, z);
+          const threshold = 0.62 + rng() * 0.22;
+          if (density * radialFalloff < threshold * 0.38) continue;
+          let tooClose = false;
+          for (const n of nodes) {
+            const dx = n.x - x,
+              dy = n.y - y,
+              dz = n.z - z;
+            if (dx * dx + dy * dy + dz * dz < MIN_NODE_SEP * MIN_NODE_SEP) {
+              tooClose = true;
+              break;
+            }
+          }
+          if (tooClose) continue;
+          const finalMass = sampleMass() * density * 2.2;
+          nodes.push({
+            x,
+            y,
+            z,
+            mass: Math.max(0.05, Math.min(3.0, finalMass)),
+          });
+        }
+
+        const voidCandidates = [];
+        for (let v = 0; v < 600 && voidCandidates.length < 14; v++) {
+          const vx = (rng() - 0.5) * SIZE * 0.95,
+            vy = (rng() - 0.5) * SIZE * 0.95,
+            vz = (rng() - 0.5) * SIZE * 0.95;
+          const density = fbm(vx, vy, vz);
+          if (density > 0.52) continue;
+          let nearest = 999;
+          for (const n of nodes) {
+            const dx = n.x - vx,
+              dy = n.y - vy,
+              dz = n.z - vz;
+            nearest = Math.min(nearest, Math.sqrt(dx * dx + dy * dy + dz * dz));
+          }
+          if (nearest < 2.2) continue;
+          const vr = 1.2 + (1.0 - density) * 3.5;
+          let overlaps = false;
+          for (const vc of voidCandidates) {
+            const dx = vc.x - vx,
+              dy = vc.y - vy,
+              dz = vc.z - vz;
+            if (Math.sqrt(dx * dx + dy * dy + dz * dz) < (vc.r + vr) * 0.65) {
+              overlaps = true;
+              break;
+            }
+          }
+          if (overlaps) continue;
+          voidCandidates.push({ x: vx, y: vy, z: vz, r: vr, density });
+        }
+
+        const connected = new Set();
+        const nodeConnCount = new Array(nodes.length).fill(0);
+        const MAX_CONN = 5,
+          SEG = 50;
+        const filamentSegments = [];
+
+        for (let ai = 0; ai < nodes.length; ai++) {
+          const cands = [];
+          for (let bi = ai + 1; bi < nodes.length; bi++) {
+            const dx = nodes[bi].x - nodes[ai].x,
+              dy = nodes[bi].y - nodes[ai].y,
+              dz = nodes[bi].z - nodes[ai].z;
+            const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (dist <= CONNECT_R) cands.push({ bi, dist });
+          }
+          cands.sort((a, b) => a.dist - b.dist);
+
+          for (const { bi, dist } of cands) {
+            if (nodeConnCount[ai] >= MAX_CONN || nodeConnCount[bi] >= MAX_CONN)
+              continue;
+            const key = `${ai}_${bi}`;
+            if (connected.has(key)) continue;
+            connected.add(key);
+            nodeConnCount[ai]++;
+            nodeConnCount[bi]++;
+
+            const na = nodes[ai],
+              nb = nodes[bi];
+            const mx = (na.x + nb.x) * 0.5,
+              my = (na.y + nb.y) * 0.5,
+              mz = (na.z + nb.z) * 0.5;
+            const perp = dist * 0.08;
+            const px = (rng() - 0.5) * perp,
+              py = (rng() - 0.5) * perp,
+              pz = (rng() - 0.5) * perp;
+            const phase = rng() * Math.PI * 2,
+              wobble = 0.2 + rng() * 0.6;
+            const bright = Math.min(1.0, (na.mass + nb.mass) * 0.35);
+
+            const points = [],
+              t = [],
+              wob = [],
+              ph = [],
+              br = [];
+            for (let s = 0; s <= SEG; s++) {
+              const tt = s / SEG,
+                t1 = 1 - tt;
+              points.push(
+                t1 * t1 * na.x + 2 * t1 * tt * (mx + px) + tt * tt * nb.x,
+                t1 * t1 * na.y + 2 * t1 * tt * (my + py) + tt * tt * nb.y,
+                t1 * t1 * na.z + 2 * t1 * tt * (mz + pz) + tt * tt * nb.z,
+              );
+              t.push(tt);
+              wob.push(wobble);
+              ph.push(phase);
+              br.push(bright);
+            }
+            filamentSegments.push({
+              aiIdx: ai,
+              biIdx: bi,
+              dist,
+              points,
+              t,
+              wobble: wob,
+              phase: ph,
+              bright: br,
+            });
+          }
+        }
+        return { nodes, voidCandidates, connected, filamentSegments };
+      }
+
+      /* ───────────── Renderer / scene ───────────── */
+      const wrap = $("wrap");
+      const W = window.innerWidth,
+        H = window.innerHeight;
+      const isMobile = W < 768;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(W, H);
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio, isMobile ? 1.2 : 2),
+      );
+      renderer.setClearColor(0x000000, 1);
+      wrap.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, W / H, 0.01, 5000);
+
+      const { nodes, voidCandidates, connected, filamentSegments } =
+        generateCosmicData();
+      const rng2 = mulberry32(0xdeadbeef + 1);
+      const additive = (uniforms, vertexShader, fragmentShader, extra = {}) =>
+        new THREE.ShaderMaterial({
+          uniforms,
+          vertexShader,
+          fragmentShader,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          ...extra,
+        });
+      const f1 = (arr) => new THREE.Float32BufferAttribute(arr, 1);
+
+      /* background stars */
+      {
+        const N = isMobile ? 5000 : 16000;
+        const sp = new Float32Array(N * 3),
+          sc = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) {
+          const r = 120 + rng2() * 500,
+            t = rng2() * Math.PI * 2,
+            ph = Math.acos(2 * rng2() - 1);
+          sp[i * 3] = r * Math.sin(ph) * Math.cos(t);
+          sp[i * 3 + 1] = r * Math.sin(ph) * Math.sin(t);
+          sp[i * 3 + 2] = r * Math.cos(ph);
+          const sv = rng2(),
+            br = 0.15 + rng2() * 0.3;
+          if (sv < 0.6) {
+            sc[i * 3] = 0.5 * br;
+            sc[i * 3 + 1] = 0.65 * br;
+            sc[i * 3 + 2] = br;
+          } else if (sv < 0.85) {
+            sc[i * 3] = br;
+            sc[i * 3 + 1] = 0.88 * br;
+            sc[i * 3 + 2] = 0.5 * br;
+          } else {
+            sc[i * 3] = br;
+            sc[i * 3 + 1] = 0.35 * br;
+            sc[i * 3 + 2] = 0.1 * br;
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(sc, 3));
+        scene.add(
+          new THREE.Points(
+            g,
+            new THREE.PointsMaterial({
+              size: 0.1,
+              vertexColors: true,
+              sizeAttenuation: true,
+            }),
+          ),
+        );
+      }
+
+      /* voids */
+      const voidMats = [],
+        voidMeshes = [];
+      for (const vc of voidCandidates) {
+        const mat = new THREE.ShaderMaterial({
+          uniforms: { uT: { value: 0 } },
+          vertexShader: voidVert,
+          fragmentShader: voidFrag,
+          transparent: true,
+          side: THREE.BackSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(vc.r, 24, 24),
+          mat,
+        );
+        mesh.position.set(vc.x, vc.y, vc.z);
+        scene.add(mesh);
+        voidMats.push(mat);
+        voidMeshes.push(mesh);
+      }
+
+      /* filaments */
+      const filV = [],
+        filT = [],
+        filW = [],
+        filPh = [],
+        filD = [],
+        filB = [];
+      for (const s of filamentSegments) {
+        filV.push(...s.points);
+        filT.push(...s.t);
+        filW.push(...s.wobble);
+        filPh.push(...s.phase);
+        filD.push(...s.t.map(() => s.dist));
+        filB.push(...s.bright);
+      }
+      const filGeo = new THREE.BufferGeometry();
+      filGeo.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(filV, 3),
+      );
+      filGeo.setAttribute("aT", f1(filT));
+      filGeo.setAttribute("aW", f1(filW));
+      filGeo.setAttribute("aPhase", f1(filPh));
+      filGeo.setAttribute("aDist", f1(filD));
+      filGeo.setAttribute("aBright", f1(filB));
+      const filamentMat = additive(
+        { uTime: { value: 0 } },
+        filamentVert,
+        filamentFrag,
+      );
+      const filamentPoints = new THREE.Points(filGeo, filamentMat);
+      scene.add(filamentPoints);
+
+      /* sheets */
+      const NS = isMobile ? 25000 : 70000;
+      const sv2 = new Float32Array(NS * 3),
+        sf = new Float32Array(NS),
+        spArr = new Float32Array(NS);
+      let si = 0;
+      for (const key of connected) {
+        if (si >= NS) break;
+        const [ai, bi] = key.split("_").map(Number);
+        const na = nodes[ai],
+          nb = nodes[bi];
+        const dx = nb.x - na.x,
+          dy = nb.y - na.y,
+          dz = nb.z - na.z;
+        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const nPts = Math.floor((NS / connected.size) * 1.5);
+        for (let p = 0; p < nPts && si < NS; p++) {
+          const t = rng2(),
+            spread = (0.3 + rng2() * 0.5) * (dist * 0.12);
+          sv2[si * 3] = na.x + dx * t + (rng2() - 0.5) * spread;
+          sv2[si * 3 + 1] = na.y + dy * t + (rng2() - 0.5) * spread * 0.35;
+          sv2[si * 3 + 2] = na.z + dz * t + (rng2() - 0.5) * spread;
+          sf[si] = 0.1 + rng2() * 0.4;
+          spArr[si] = rng2() * Math.PI * 2;
+          si++;
+        }
+      }
+      const sheetGeo = new THREE.BufferGeometry();
+      sheetGeo.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(sv2, 3),
+      );
+      sheetGeo.setAttribute("aFade", f1(sf));
+      sheetGeo.setAttribute("aPhase", f1(spArr));
+      const sheetMat = additive({ uTime: { value: 0 } }, sheetVert, sheetFrag);
+      const sheetPoints = new THREE.Points(sheetGeo, sheetMat);
+      scene.add(sheetPoints);
+
+      /* nodes */
+      const nv = new Float32Array(nodes.length * 3);
+      const nm = new Float32Array(nodes.length),
+        nph = new Float32Array(nodes.length),
+        nq = new Float32Array(nodes.length);
+      nodes.forEach((n, i) => {
+        nv[i * 3] = n.x;
+        nv[i * 3 + 1] = n.y;
+        nv[i * 3 + 2] = n.z;
+        nm[i] = n.mass;
+        nph[i] = rng2() * Math.PI * 2;
+        nq[i] = isQuasar(n) ? 1 : 0;
+      });
+      const nodeGeo = new THREE.BufferGeometry();
+      nodeGeo.setAttribute("position", new THREE.Float32BufferAttribute(nv, 3));
+      nodeGeo.setAttribute("aMass", f1(nm));
+      nodeGeo.setAttribute("aPhase", f1(nph));
+      nodeGeo.setAttribute("aIsQuasar", f1(nq));
+      const nodeMat = additive({ uTime: { value: 0 } }, nodeVert, nodeFrag);
+      const nodePoints = new THREE.Points(nodeGeo, nodeMat);
+      scene.add(nodePoints);
+
+      /* node halos */
+      const haloMats = [];
+      for (const n of nodes) {
+        if (n.mass < 0.65) continue;
+        const mat = new THREE.ShaderMaterial({
+          uniforms: {
+            uT: { value: 0 },
+            uMass: { value: n.mass },
+            uIsQuasar: { value: isQuasar(n) ? 1 : 0 },
+          },
+          vertexShader: haloVert,
+          fragmentShader: haloFrag,
+          transparent: true,
+          side: THREE.BackSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.12 + n.mass * 0.18, 16, 16),
+          mat,
+        );
+        mesh.position.set(n.x, n.y, n.z);
+        scene.add(mesh);
+        haloMats.push(mat);
+      }
+
+      /* dark matter halos */
+      const NPH = isMobile ? 6000 : 20000;
+      const dmV = [],
+        dmR = [],
+        dmP = [];
+      for (const n of nodes) {
+        const np = Math.ceil(
+          ((NPH * (0.2 + n.mass * 0.8)) / nodes.length) * 1.8,
+        );
+        for (let p = 0; p < np; p++) {
+          const r = Math.pow(rng2(), 0.38) * 0.9,
+            theta = rng2() * Math.PI * 2,
+            phi = Math.acos(2 * rng2() - 1);
+          dmV.push(
+            n.x + r * Math.sin(phi) * Math.cos(theta),
+            n.y + r * Math.sin(phi) * Math.sin(theta),
+            n.z + r * Math.cos(phi),
+          );
+          dmR.push(r);
+          dmP.push(rng2() * Math.PI * 2);
+        }
+      }
+      const dmGeo = new THREE.BufferGeometry();
+      dmGeo.setAttribute("position", new THREE.Float32BufferAttribute(dmV, 3));
+      dmGeo.setAttribute("aR", f1(dmR));
+      dmGeo.setAttribute("aPhase", f1(dmP));
+      const dmMat = additive({ uTime: { value: 0 } }, dmVert, dmFrag);
+      const dmPoints = new THREE.Points(dmGeo, dmMat);
+      scene.add(dmPoints);
+
+      /* baryon streams */
+      const stV = [],
+        stT = [],
+        stP = [];
+      let streamCount = 0;
+      for (const key of connected) {
+        if (streamCount > 100) break;
+        const [ai, bi] = key.split("_").map(Number);
+        const na = nodes[ai],
+          nb = nodes[bi];
+        const dx = nb.x - na.x,
+          dy = nb.y - na.y,
+          dz = nb.z - na.z;
+        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dist > CONNECT_R * 0.6 || rng2() > 0.5) continue;
+        const ph = rng2(),
+          S2 = 32;
+        for (let s = 0; s <= S2; s++) {
+          const t = s / S2;
+          stV.push(na.x + dx * t, na.y + dy * t, na.z + dz * t);
+          stT.push(t);
+          stP.push(ph);
+        }
+        streamCount++;
+      }
+      const stGeo = new THREE.BufferGeometry();
+      stGeo.setAttribute("position", new THREE.Float32BufferAttribute(stV, 3));
+      stGeo.setAttribute("aT", f1(stT));
+      stGeo.setAttribute("aPhase", f1(stP));
+      const streamMat = additive(
+        { uTime: { value: 0 } },
+        streamVert,
+        streamFrag,
+      );
+      const streamPoints = new THREE.Points(stGeo, streamMat);
+      scene.add(streamPoints);
+
+      /* post-processing */
+      const composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(
+        new UnrealBloomPass(new THREE.Vector2(W, H), 0.7, 0.3, 0.2),
+      );
+      composer.addPass(new OutputPass());
+
+      /* ───────────── View modes ───────────── */
+      function setMode(mode) {
+        const fil = mode === "all" || mode === "fil";
+        const nod = mode === "all" || mode === "nod";
+        filamentPoints.visible = fil;
+        sheetPoints.visible = fil;
+        streamPoints.visible = fil;
+        nodePoints.visible = nod;
+        dmPoints.visible = nod;
+        voidMeshes.forEach(
+          (v) => (v.visible = mode === "all" || mode === "void"),
+        );
+        document
+          .querySelectorAll("#modes button")
+          .forEach((b) => b.classList.toggle("active", b.dataset.m === mode));
+      }
+      document
+        .querySelectorAll("#modes button")
+        .forEach((b) =>
+          b.addEventListener("click", () => setMode(b.dataset.m)),
+        );
+
+      /* ───────────── Orbit camera ───────────── */
+      const INITIAL_DIST = 30;
+      const orbitQ = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(-0.38, 0.2, 0),
+      );
+      let camDist = INITIAL_DIST,
+        tgtDist = INITIAL_DIST;
+      let isDrag = false,
+        autoRot = true;
+      let lX = 0,
+        lY = 0,
+        lTD = 0,
+        lTX = 0,
+        lTY = 0;
+      const upAxis = new THREE.Vector3(0, 1, 0),
+        xAxis = new THREE.Vector3(1, 0, 0);
+
+      const updateZoomLabel = () => {
+        $("zoomLabel").textContent =
+          parseFloat((INITIAL_DIST / tgtDist).toFixed(1)) + "×";
+      };
+      const clampDist = (d) => Math.max(4, Math.min(300, d));
+      function applyDrag(dx, dy) {
+        orbitQ.premultiply(
+          new THREE.Quaternion().setFromAxisAngle(upAxis, -dx * 0.004),
+        );
+        orbitQ.multiply(
+          new THREE.Quaternion().setFromAxisAngle(xAxis, -dy * 0.004),
+        );
+      }
+      $("zin").addEventListener("click", () => {
+        tgtDist = Math.max(4, tgtDist * 0.6);
+        updateZoomLabel();
+      });
+      $("zout").addEventListener("click", () => {
+        tgtDist = Math.min(300, tgtDist * 1.6);
+        updateZoomLabel();
+      });
+
+      wrap.addEventListener("mousedown", (e) => {
+        isDrag = true;
+        autoRot = false;
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      window.addEventListener("mouseup", () => {
+        isDrag = false;
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!isDrag) return;
+        applyDrag(e.clientX - lX, e.clientY - lY);
+        lX = e.clientX;
+        lY = e.clientY;
+      });
+      wrap.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          tgtDist = clampDist(tgtDist * (e.deltaY > 0 ? 1.08 : 0.93));
+          updateZoomLabel();
+        },
+        { passive: false },
+      );
+      wrap.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 1) {
+            isDrag = true;
+            autoRot = false;
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2)
+            lTD = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+        },
+        { passive: true },
+      );
+      wrap.addEventListener(
+        "touchend",
+        () => {
+          isDrag = false;
+        },
+        { passive: true },
+      );
+      wrap.addEventListener(
+        "touchmove",
+        (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1 && isDrag) {
+            applyDrag(e.touches[0].clientX - lTX, e.touches[0].clientY - lTY);
+            lTX = e.touches[0].clientX;
+            lTY = e.touches[0].clientY;
+          }
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[1].clientX - e.touches[0].clientX,
+              e.touches[1].clientY - e.touches[0].clientY,
+            );
+            tgtDist = clampDist((tgtDist * lTD) / d);
+            lTD = d;
+          }
+        },
+        { passive: false },
+      );
+
+      /* ───────────── Tooltip / raycast ───────────── */
+      const tip = $("tip");
+      function showTip(type, x, y, mass) {
+        const d = TIP[type];
+        $("tipDot").style.cssText =
+          `background:${d.color};box-shadow:0 0 6px 2px ${d.color}`;
+        $("tipTitle").style.color = d.color;
+        $("tipTitle").textContent = d.title;
+        let html = d.lines
+          .map(([l, v]) => `<div>${l}: <span>${v}</span></div>`)
+          .join("");
+        if (mass !== undefined)
+          html += `<div>Mass (rel): <span>${(mass * 5e14).toExponential(1)} M☉</span></div>`;
+        $("tipLines").innerHTML = html;
+        tip.style.left = x + "px";
+        tip.style.top = y + "px";
+        tip.classList.add("show");
+      }
+      const hideTip = () => tip.classList.remove("show");
+
+      const raycaster = new THREE.Raycaster();
+      raycaster.params.Points.threshold = 0.35;
+      const mouse = new THREE.Vector2();
+      let hideTimer = null;
+
+      wrap.addEventListener("mousemove", (e) => {
+        if (isDrag) {
+          hideTip();
+          return;
+        }
+        const cW = wrap.clientWidth,
+          cH = wrap.clientHeight;
+        mouse.x = (e.clientX / cW) * 2 - 1;
+        mouse.y = -(e.clientY / cH) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+
+        const nodeHits = raycaster.intersectObject(nodePoints);
+        if (nodeHits.length > 0) {
+          const n = nodes[nodeHits[0].index];
+          let tx = e.clientX + 14,
+            ty = e.clientY - 10;
+          if (tx + 210 > cW) tx = e.clientX - 220;
+          if (ty + 110 > cH) ty = e.clientY - 120;
+          showTip(isQuasar(n) ? "QUASAR" : "CLUSTER", tx, ty, n.mass);
+          clearTimeout(hideTimer);
+          return;
+        }
+        const voidHits = raycaster.intersectObjects(voidMeshes);
+        if (voidHits.length > 0) {
+          let tx = e.clientX + 14;
+          if (tx + 210 > cW) tx = e.clientX - 220;
+          showTip("VOID", tx, e.clientY - 10);
+          clearTimeout(hideTimer);
+          return;
+        }
+        hideTimer = setTimeout(hideTip, 80);
+      });
+      wrap.addEventListener("mouseleave", hideTip);
+
+      /* ───────────── Resize + animate ───────────── */
+      window.addEventListener("resize", () => {
+        const w = window.innerWidth,
+          h = window.innerHeight;
+        renderer.setSize(w, h);
+        composer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      });
+
+      const clock = new THREE.Clock();
+      const camPos = new THREE.Vector3();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        if (autoRot)
+          orbitQ.premultiply(
+            new THREE.Quaternion().setFromAxisAngle(upAxis, 0.0006),
+          );
+        camDist += (tgtDist - camDist) * 0.07;
+        camPos.set(0, 0, camDist).applyQuaternion(orbitQ);
+        camera.position.copy(camPos);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld();
+
+        filamentMat.uniforms.uTime.value = t;
+        sheetMat.uniforms.uTime.value = t;
+        nodeMat.uniforms.uTime.value = t;
+        dmMat.uniforms.uTime.value = t;
+        streamMat.uniforms.uTime.value = t;
+        voidMats.forEach((m) => (m.uniforms.uT.value = t));
+        haloMats.forEach((m) => (m.uniforms.uT.value = t));
+        composer.render();
+      }
+      animate();
+    </script>
+  </body>
+</html>
