@@ -1,3 +1,15 @@
+/*
+ * space-viz - An interactive astrophysics visualization
+ * Copyright (C) 2026 Md. Mehadi Hasan
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * Licensed under the GNU AGPL-3.0-only, with additional terms under
+ * Section 7 of the AGPL-3.0. See LICENSE and NOTICE for details.
+ *
+ * Original Author: Md. Mehadi Hasan
+ */
+
 // ── Void shaders ────────────────────────────────────────────────────────
 export const voidVert = `varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 export const voidFrag = `uniform float uT;varying vec3 vN;void main(){float cosA=abs(dot(vN,vec3(0,0,1)));float rim=pow(1.0-cosA,5.0);float pulse=0.45+0.55*sin(uT*0.25+0.5);vec3 col=vec3(0.02,0.07,0.22);gl_FragColor=vec4(col,rim*0.055*pulse);}`;
